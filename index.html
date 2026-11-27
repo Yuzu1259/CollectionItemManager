@@ -1508,6 +1508,36 @@
             >
               連携解除（ブラウザ保存へ戻る）
             </button>
+
+            <button
+              id="btn-gdrive-delete-trigger"
+              type="button"
+              class="hidden px-3 py-2 rounded-lg text-xs font-semibold text-[#B83A2D] dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 hover:bg-rose-100 dark:hover:bg-rose-900/70 transition"
+            >
+              ドライブ上のデータを削除
+            </button>
+          </div>
+
+          <div id="gdrive-delete-confirm-box" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/80 border border-rose-200 dark:border-rose-800">
+            <span class="text-xs font-semibold text-rose-800 dark:text-rose-200">
+              Googleドライブ専用領域の保存データを完全に削除しますか？（端末内のデータは残ります）
+            </span>
+            <div class="flex items-center gap-2 ml-auto">
+              <button
+                id="btn-gdrive-delete-confirm"
+                type="button"
+                class="px-2.5 py-1 rounded-md text-xs font-bold text-white bg-[#B83A2D] hover:bg-red-800 transition"
+              >
+                はい、削除する
+              </button>
+              <button
+                id="btn-gdrive-delete-cancel"
+                type="button"
+                class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 dark:text-stone-300 bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:bg-stone-100 transition"
+              >
+                キャンセル
+              </button>
+            </div>
           </div>
           <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
             ※データは<strong>ご自身のGoogleドライブ内のアプリ専用非公開領域（appDataFolder）</strong>に保存されます。公開者や他のユーザーからデータが見られたり、公開者のサーバー容量を消費したりすることは一切ありません。
@@ -1538,7 +1568,8 @@
       const USER_HARDCODED_GOOGLE_CLIENT_ID = '698862055070-64kr1e0kqjv5hjhgdislln4qgmdojb9l.apps.googleusercontent.com';
       const CUSTOM_GDRIVE_CLIENT_KEY = 'hakoniwa_gdrive_client_id_v1';
       const GDRIVE_LINKED_FLAG_KEY = 'hakoniwa_gdrive_linked_v1';
-      const GDRIVE_BACKUP_FILENAME = 'hakoniwa-dayori-sync-data.json';
+      const GDRIVE_BACKUP_FILENAME = 'itsuka-no-otodokemono-sync-data.json';
+      const LEGACY_GDRIVE_BACKUP_FILENAME = 'hakoniwa-dayori-sync-data.json';
       const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 
       const LOCAL_ITEMS_STORAGE_KEY = 'figure_arrival_calendar_items_v1';
@@ -1591,6 +1622,7 @@
       }
 
       async function findDriveSyncFileId(token) {
+        // 1. 新ファイル名で検索
         const query = encodeURIComponent(`name='${GDRIVE_BACKUP_FILENAME}' and trashed=false`);
         const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=1`;
         const res = await fetch(url, {
@@ -1602,6 +1634,19 @@
         const data = await res.json();
         if (data.files && data.files.length > 0) {
           return data.files[0].id;
+        }
+
+        // 2. 旧ファイル名が残っている場合は自動引き継ぎ用に検索（次回保存時に新ファイル名へ更新）
+        const legacyQuery = encodeURIComponent(`name='${LEGACY_GDRIVE_BACKUP_FILENAME}' and trashed=false`);
+        const legacyUrl = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${legacyQuery}&fields=files(id,name,modifiedTime)&pageSize=1`;
+        const legacyRes = await fetch(legacyUrl, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (legacyRes.ok) {
+          const legacyData = await legacyRes.json();
+          if (legacyData.files && legacyData.files.length > 0) {
+            return legacyData.files[0].id;
+          }
         }
         return null;
       }
@@ -1806,6 +1851,38 @@
         setDriveLinkedFlag(false);
         updateSyncIndicator('local');
         showToast('Googleドライブ連携を解除し、ブラウザ保存モードに戻りました');
+      }
+
+      async function deleteGoogleDriveAppData() {
+        if (!isDriveConnected()) {
+          showToast('先にGoogleドライブと連携してください', 'warning');
+          return;
+        }
+        gdriveState.isSyncing = true;
+        updateSyncIndicator('syncing');
+
+        try {
+          const fileId = gdriveState.fileId || (await findDriveSyncFileId(gdriveState.accessToken));
+          if (fileId) {
+            const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${gdriveState.accessToken}` },
+            });
+            if (!res.ok && res.status !== 404) {
+              throw new Error(`Drive削除エラー (${res.status})`);
+            }
+          }
+
+          gdriveState.fileId = null;
+          gdriveState.isSyncing = false;
+          disconnectGoogleDrive();
+          showToast('Googleドライブ専用領域のデータを削除し、連携を解除しました');
+        } catch (err) {
+          console.error('Googleドライブデータ削除失敗:', err);
+          gdriveState.isSyncing = false;
+          updateSyncIndicator('error');
+          showToast('Googleドライブ上のデータ削除に失敗しました', 'error');
+        }
       }
 
       // =========================================================
@@ -2159,6 +2236,8 @@
         const connectBtn = document.getElementById('btn-gdrive-connect');
         const syncNowBtn = document.getElementById('btn-gdrive-sync-now');
         const disconnectBtn = document.getElementById('btn-gdrive-disconnect');
+        const deleteTriggerBtn = document.getElementById('btn-gdrive-delete-trigger');
+        const deleteConfirmBox = document.getElementById('gdrive-delete-confirm-box');
 
         if (!dot || !label) return;
 
@@ -2179,6 +2258,8 @@
           if (connectBtn) connectBtn.classList.add('hidden');
           if (syncNowBtn) syncNowBtn.classList.remove('hidden');
           if (disconnectBtn) disconnectBtn.classList.remove('hidden');
+          if (deleteTriggerBtn) deleteTriggerBtn.classList.remove('hidden');
+          if (deleteConfirmBox) deleteConfirmBox.classList.add('hidden');
         } else if (status === 'error') {
           dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
           label.textContent = '同期エラー';
@@ -2189,6 +2270,8 @@
           if (connectBtn) connectBtn.classList.remove('hidden');
           if (syncNowBtn) syncNowBtn.classList.add('hidden');
           if (disconnectBtn) disconnectBtn.classList.remove('hidden');
+          if (deleteTriggerBtn) deleteTriggerBtn.classList.add('hidden');
+          if (deleteConfirmBox) deleteConfirmBox.classList.add('hidden');
         } else {
           const linkedBefore = isDriveLinkedBefore();
           dot.className = linkedBefore
@@ -2206,6 +2289,8 @@
           if (connectBtn) connectBtn.classList.remove('hidden');
           if (syncNowBtn) syncNowBtn.classList.add('hidden');
           if (disconnectBtn) disconnectBtn.classList.toggle('hidden', !linkedBefore);
+          if (deleteTriggerBtn) deleteTriggerBtn.classList.add('hidden');
+          if (deleteConfirmBox) deleteConfirmBox.classList.add('hidden');
         }
       }
 
@@ -3409,6 +3494,17 @@
           await pullFromGoogleDrive(false);
         });
         onEl('btn-gdrive-disconnect', 'click', () => disconnectGoogleDrive());
+        onEl('btn-gdrive-delete-trigger', 'click', () => {
+          const box = document.getElementById('gdrive-delete-confirm-box');
+          if (box) box.classList.remove('hidden');
+        });
+        onEl('btn-gdrive-delete-cancel', 'click', () => {
+          const box = document.getElementById('gdrive-delete-confirm-box');
+          if (box) box.classList.add('hidden');
+        });
+        onEl('btn-gdrive-delete-confirm', 'click', async () => {
+          await deleteGoogleDriveAppData();
+        });
 
         // 設定モーダルを開く・閉じる・タブ切替
         onEl('btn-open-settings', 'click', () => {
