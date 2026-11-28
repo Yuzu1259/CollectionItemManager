@@ -43,7 +43,6 @@
     };
   </script>
   <style>
-    /* 七宝文様と和紙の質感を表現する和モダン背景 */
     .bg-washi-pattern {
       background-color: #F3EFE6;
       background-image:
@@ -523,7 +522,6 @@
   <header class="sticky top-0 z-30 bg-[#FAF7F0]/95 dark:bg-[#191715]/95 backdrop-blur border-b-2 border-stone-300/90 dark:border-stone-800 shadow-xs transition-colors">
     <div class="h-1.5 w-full bg-gradient-to-r from-[#1E344D] via-[#B58938] to-[#B83A2D]"></div>
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-2 sm:gap-4">
-      <!-- アプリタイトル＆オリジナルロゴ -->
       <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
         <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#8B75FF] via-[#5E4BD8] to-[#372B8C] text-[#FAF7F0] flex items-center justify-center shadow-sm border border-[#7258EF]/60 dark:border-indigo-400/30 shrink-0 select-none overflow-hidden">
           <span class="absolute inset-0.5 rounded-[10px] border border-white/30 pointer-events-none"></span>
@@ -557,7 +555,6 @@
         </div>
       </div>
 
-      <!-- アクションボタン群：同期ステータス・設定・新規登録 -->
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
           id="btn-sync-status"
@@ -851,7 +848,7 @@
         </div>
       </div>
 
-      <!-- ⑤ 全期間・今後6ヶ月間の支払い予定サマリーパネル（開閉式） -->
+      <!-- 全期間・今後6ヶ月間の支払い予定サマリーパネル（開閉式） -->
       <div id="payment-forecast-panel" class="hidden pt-3 border-t border-stone-200/90 dark:border-stone-800 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
@@ -1045,24 +1042,7 @@
             <select
               id="field-shop-select"
               class="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3.5 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#243B55]/30 focus:border-[#243B55]"
-            >
-              <option value="あみあみ">あみあみ</option>
-              <option value="アニメイト">アニメイト</option>
-              <option value="Amazon">Amazon</option>
-              <option value="楽天ブックス">楽天ブックス</option>
-              <option value="グッドスマイルカンパニー">グッドスマイルカンパニー</option>
-              <option value="プレミアムバンダイ">プレミアムバンダイ</option>
-              <option value="コトブキヤオンラインショップ">コトブキヤオンラインショップ</option>
-              <option value="アニプレックス オンライン">アニプレックス オンライン</option>
-              <option value="駿河屋">駿河屋</option>
-              <option value="メロンブックス">メロンブックス</option>
-              <option value="ヨドバシ.com">ヨドバシ.com</option>
-              <option value="ビックカメラ.com">ビックカメラ.com</option>
-              <option value="スクウェア・エニックス e-STORE">スクウェア・エニックス e-STORE</option>
-              <option value="My Nintendo Store">My Nintendo Store</option>
-              <option value="BOOTH">BOOTH</option>
-              <option value="その他">その他（自由入力）</option>
-            </select>
+            ></select>
           </div>
 
           <div id="field-shop-custom-wrap" class="hidden">
@@ -1634,7 +1614,7 @@
       'use strict';
 
       // =========================================================
-      // 1. Google ドライブ（appDataFolder）自動同期設定
+      // 1. 定数・Googleドライブ設定・状態管理
       // =========================================================
       const USER_HARDCODED_GOOGLE_CLIENT_ID = '698862055070-64kr1e0kqjv5hjhgdislln4qgmdojb9l.apps.googleusercontent.com';
       const CUSTOM_GDRIVE_CLIENT_KEY = 'hakoniwa_gdrive_client_id_v1';
@@ -1648,6 +1628,221 @@
       const LOCAL_CLASSIC_STORAGE_KEY = 'figure_arrival_calendar_classic';
       const LOCAL_SHOPS_STORAGE_KEY = 'figure_arrival_calendar_shops_v1';
 
+      const DEFAULT_SHOPS = [
+        { name: 'あみあみ', enabled: true },
+        { name: 'アニメイト', enabled: true },
+        { name: 'Amazon', enabled: true },
+        { name: '楽天ブックス', enabled: true },
+        { name: 'グッドスマイルカンパニー', enabled: true },
+        { name: 'プレミアムバンダイ', enabled: true },
+        { name: 'コトブキヤオンラインショップ', enabled: true },
+        { name: 'アニプレックス オンライン', enabled: true },
+        { name: '駿河屋', enabled: true },
+        { name: 'メロンブックス', enabled: true },
+        { name: 'ヨドバシ.com', enabled: true },
+        { name: 'ビックカメラ.com', enabled: true },
+        { name: 'スクウェア・エニックス e-STORE', enabled: true },
+        { name: 'My Nintendo Store', enabled: true },
+        { name: 'BOOTH', enabled: true },
+      ];
+
+      const now = new Date();
+      const state = {
+        currentYear: now.getFullYear(),
+        currentMonth: now.getMonth() + 1,
+        pickerYear: now.getFullYear(),
+        viewMode: 'calendar',
+        filterShop: 'ALL',
+        filterStatus: 'ALL',
+        hideCompleted: false,
+        keyword: '',
+        items: [],
+        shops: [],
+        selectedDayDate: '',
+        forecastOpen: false,
+      };
+
+      const gdriveState = {
+        accessToken: null,
+        tokenExpiresAt: 0,
+        fileId: null,
+        tokenClient: null,
+        isSyncing: false,
+        lastSyncedAt: null,
+      };
+
+      // =========================================================
+      // 2. ユーティリティ関数
+      // =========================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeUrl(url) {
+        if (!url || typeof url !== 'string') return '';
+        const trimmed = url.trim();
+        if (/^https?:\/\//i.test(trimmed)) {
+          return trimmed;
+        }
+        return '';
+      }
+
+      function formatYen(amount) {
+        const n = Number(amount) || 0;
+        return n.toLocaleString('ja-JP') + '円';
+      }
+
+      function pad2(num) {
+        return String(num).padStart(2, '0');
+      }
+
+      function formatYearMonth(year, month) {
+        return `${year}-${pad2(month)}`;
+      }
+
+      function getEffectiveMonth(item) {
+        if (item.confirmedDate && /^\d{4}-\d{2}-\d{2}$/.test(item.confirmedDate)) {
+          return item.confirmedDate.slice(0, 7);
+        }
+        if (item.expectedMonth && /^\d{4}-\d{2}$/.test(item.expectedMonth)) {
+          return item.expectedMonth;
+        }
+        return formatYearMonth(state.currentYear, state.currentMonth);
+      }
+
+      function getItemQuantity(item) {
+        const q = parseInt(item.quantity, 10);
+        return Number.isFinite(q) && q >= 1 ? q : 1;
+      }
+
+      function getItemTotalPrice(item) {
+        const unit = Math.max(0, Number(item.price) || 0);
+        return unit * getItemQuantity(item);
+      }
+
+      function isUnpaid(item) {
+        return item.payment !== '前払い済';
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-[#1E344D] dark:bg-stone-800 text-[#FAF7F0] border-stone-500/40',
+          success: 'bg-emerald-800 text-white border-emerald-500/50',
+          warning: 'bg-amber-800 text-white border-amber-500/50',
+          error: 'bg-[#B83A2D] text-white border-rose-400/50',
+        };
+        toast.className = `pointer-events-auto max-w-sm px-4 py-2.5 rounded-lg border shadow-lg text-xs sm:text-sm font-medium transition-all duration-200 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3400);
+      }
+
+      // =========================================================
+      // 3. ローカルストレージ＆データ正規化
+      // =========================================================
+      function normalizeShopList(rawList) {
+        if (!Array.isArray(rawList) || rawList.length === 0) {
+          return DEFAULT_SHOPS.map((s) => ({ ...s }));
+        }
+        const seen = new Set();
+        const result = [];
+        rawList.forEach((entry) => {
+          const name = typeof entry === 'string' ? entry.trim() : (entry && entry.name ? String(entry.name).trim() : '');
+          if (!name || seen.has(name)) return;
+          seen.add(name);
+          const enabled = typeof entry === 'object' && entry !== null && typeof entry.enabled === 'boolean' ? entry.enabled : true;
+          result.push({ name, enabled });
+        });
+        return result.length > 0 ? result : DEFAULT_SHOPS.map((s) => ({ ...s }));
+      }
+
+      function loadLocalShops() {
+        try {
+          const raw = localStorage.getItem(LOCAL_SHOPS_STORAGE_KEY);
+          if (!raw) return DEFAULT_SHOPS.map((s) => ({ ...s }));
+          return normalizeShopList(JSON.parse(raw));
+        } catch (e) {
+          return DEFAULT_SHOPS.map((s) => ({ ...s }));
+        }
+      }
+
+      function saveLocalShops(shops) {
+        try {
+          localStorage.setItem(LOCAL_SHOPS_STORAGE_KEY, JSON.stringify(shops));
+        } catch (e) {}
+      }
+
+      function normalizeImportedItems(rawItems) {
+        if (!Array.isArray(rawItems)) return [];
+        return rawItems
+          .filter((it) => it && typeof it === 'object' && (it.name || it.title))
+          .map((it, idx) => {
+            const name = String(it.name || it.title || '名称未設定').trim();
+            const expectedMonth = /^\d{4}-\d{2}$/.test(String(it.expectedMonth || ''))
+              ? String(it.expectedMonth)
+              : formatYearMonth(now.getFullYear(), now.getMonth() + 1);
+            const confirmedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(it.confirmedDate || ''))
+              ? String(it.confirmedDate)
+              : '';
+            const validStatuses = ['予約済み', '発売延期', '発送準備中', '受取完了'];
+            const status = validStatuses.includes(it.status) ? it.status : '予約済み';
+            const validPayments = ['前払い済', '発送時決済', '代引き・コンビニ'];
+            const payment = validPayments.includes(it.payment) ? it.payment : '発送時決済';
+            const price = Math.max(0, Number(it.price) || 0);
+            const quantity = Math.max(1, parseInt(it.quantity, 10) || 1);
+
+            return {
+              id: String(it.id || `item_${Date.now()}_${idx}`),
+              name,
+              maker: String(it.maker || '').trim(),
+              shop: String(it.shop || 'あみあみ').trim(),
+              expectedMonth,
+              confirmedDate,
+              status,
+              payment,
+              price,
+              quantity,
+              orderUrl: sanitizeUrl(it.orderUrl || ''),
+              memo: String(it.memo || '').trim(),
+              updatedAt: it.updatedAt || new Date().toISOString(),
+            };
+          });
+      }
+
+      function loadLocalItems() {
+        try {
+          const raw = localStorage.getItem(LOCAL_ITEMS_STORAGE_KEY);
+          if (!raw) return [];
+          return normalizeImportedItems(JSON.parse(raw));
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLocalItems(items) {
+        try {
+          localStorage.setItem(LOCAL_ITEMS_STORAGE_KEY, JSON.stringify(items));
+        } catch (e) {}
+      }
+
+      // =========================================================
+      // 4. Google ドライブ（appDataFolder）自動同期ロジック
+      // =========================================================
       function getGoogleClientId() {
         if (USER_HARDCODED_GOOGLE_CLIENT_ID && USER_HARDCODED_GOOGLE_CLIENT_ID.trim()) {
           return { id: USER_HARDCODED_GOOGLE_CLIENT_ID.trim(), source: 'hardcoded' };
@@ -1660,15 +1855,6 @@
         } catch (e) {}
         return { id: '', source: 'none' };
       }
-
-      const gdriveState = {
-        accessToken: null,
-        tokenExpiresAt: 0,
-        fileId: null,
-        tokenClient: null,
-        isSyncing: false,
-        lastSyncedAt: null,
-      };
 
       function isDriveConnected() {
         return Boolean(gdriveState.accessToken && Date.now() < gdriveState.tokenExpiresAt - 15000);
@@ -1690,6 +1876,76 @@
             localStorage.removeItem(GDRIVE_LINKED_FLAG_KEY);
           }
         } catch (e) {}
+      }
+
+      function updateSyncIndicator(status) {
+        const dot = document.getElementById('sync-dot');
+        const label = document.getElementById('sync-label');
+        const badge = document.getElementById('sync-modal-status-badge');
+        const info = document.getElementById('sync-modal-user-info');
+        const btnConnect = document.getElementById('btn-gdrive-connect');
+        const btnSyncNow = document.getElementById('btn-gdrive-sync-now');
+        const btnDisconnect = document.getElementById('btn-gdrive-disconnect');
+        const btnDeleteTrigger = document.getElementById('btn-gdrive-delete-trigger');
+
+        if (!dot || !label) return;
+
+        dot.className = 'w-2 h-2 rounded-full shrink-0 ';
+        if (status === 'syncing') {
+          dot.className += 'bg-amber-400 animate-pulse';
+          label.textContent = '同期中...';
+          if (badge) badge.textContent = 'Googleドライブと同期中...';
+        } else if (status === 'connected' || isDriveConnected()) {
+          dot.className += 'bg-emerald-500';
+          label.textContent = '同期済';
+          const timeStr = gdriveState.lastSyncedAt
+            ? gdriveState.lastSyncedAt.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+            : '完了';
+          if (badge) badge.textContent = `● 接続中（最終同期: ${timeStr}）`;
+          if (info) {
+            info.textContent = `Googleドライブ専用領域（appDataFolder / ${GDRIVE_BACKUP_FILENAME}）と自動同期中です。登録・編集すると自動でクラウドへ反映されます。`;
+          }
+          if (btnConnect) btnConnect.classList.add('hidden');
+          if (btnSyncNow) btnSyncNow.classList.remove('hidden');
+          if (btnDisconnect) btnDisconnect.classList.remove('hidden');
+          if (btnDeleteTrigger) btnDeleteTrigger.classList.remove('hidden');
+        } else if (status === 'error') {
+          dot.className += 'bg-rose-500';
+          label.textContent = '同期エラー';
+          if (badge) badge.textContent = '▲ 同期エラー（再接続をお試しください）';
+          if (btnConnect) {
+            btnConnect.classList.remove('hidden');
+            btnConnect.textContent = 'Googleドライブへ再接続';
+          }
+        } else if (isDriveLinkedBefore()) {
+          dot.className += 'bg-amber-500';
+          label.textContent = '再接続待ち';
+          if (badge) badge.textContent = '● 再接続待ち（入力時に自動再接続します）';
+          if (info) {
+            info.textContent = 'セキュリティ保護のため一時的にセッションが切れています。アイテムを新しく入力・編集すると自動で再接続します。今すぐ同期する場合は下のボタンを押してください。';
+          }
+          if (btnConnect) {
+            btnConnect.classList.remove('hidden');
+            btnConnect.textContent = 'Googleドライブへ再接続';
+          }
+          if (btnSyncNow) btnSyncNow.classList.add('hidden');
+          if (btnDisconnect) btnDisconnect.classList.remove('hidden');
+          if (btnDeleteTrigger) btnDeleteTrigger.classList.add('hidden');
+        } else {
+          dot.className += 'bg-sky-500';
+          label.textContent = '同期オフ';
+          if (badge) badge.textContent = '未接続（ブラウザ内ローカル保存）';
+          if (info) {
+            info.textContent = '現在はご利用中の端末のブラウザ内にのみ保存されています。複数端末で共有したい場合はGoogleドライブと連携してください。';
+          }
+          if (btnConnect) {
+            btnConnect.classList.remove('hidden');
+            btnConnect.textContent = 'Googleドライブと連携して同期';
+          }
+          if (btnSyncNow) btnSyncNow.classList.add('hidden');
+          if (btnDisconnect) btnDisconnect.classList.add('hidden');
+          if (btnDeleteTrigger) btnDeleteTrigger.classList.add('hidden');
+        }
       }
 
       async function findDriveSyncFileId(token) {
@@ -1732,7 +1988,7 @@
           if (!fileId) {
             await pushToGoogleDrive(true);
             if (!silent) {
-              showToast('Googleドライブに専用保存ファイルを作成し、同期を開始しました');
+              showToast('Googleドライブに専用保存ファイルを作成し、同期を開始しました', 'success');
             }
             return true;
           }
@@ -1782,7 +2038,7 @@
           gdriveState.isSyncing = false;
           updateSyncIndicator('connected');
           if (!silent) {
-            showToast(`Googleドライブから最新データ（${state.items.length}件）を自動同期しました`);
+            showToast(`Googleドライブから最新データ（${state.items.length}件）を自動同期しました`, 'success');
           }
           return true;
         } catch (err) {
@@ -1856,7 +2112,7 @@
           gdriveState.isSyncing = false;
           updateSyncIndicator('connected');
           if (!silent) {
-            showToast('Googleドライブへ保存しました');
+            showToast('Googleドライブへ保存しました', 'success');
           }
           return true;
         } catch (err) {
@@ -1907,531 +2163,117 @@
         gdriveState.tokenClient.requestAccessToken({ prompt: promptMode });
       }
 
-      function disconnectGoogleDrive() {
-        if (gdriveState.accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+      // サイレント再認証（起動時＆入力・編集・削除時の自動再接続用）
+      function trySilentGoogleDriveReconnect(actionAfterAuth = 'pull') {
+        return new Promise((resolve) => {
+          if (isDriveConnected()) {
+            resolve(true);
+            return;
+          }
+          const clientInfo = getGoogleClientId();
+          if (
+            !clientInfo.id ||
+            !isDriveLinkedBefore() ||
+            !window.google ||
+            !window.google.accounts ||
+            !window.google.accounts.oauth2
+          ) {
+            resolve(false);
+            return;
+          }
+
+          let settled = false;
+          const finish = (ok) => {
+            if (!settled) {
+              settled = true;
+              resolve(ok);
+            }
+          };
+
+          const timer = setTimeout(() => finish(false), 4000);
+
           try {
+            const client = window.google.accounts.oauth2.initTokenClient({
+              client_id: clientInfo.id,
+              scope: GDRIVE_SCOPE,
+              callback: async (tokenResponse) => {
+                clearTimeout(timer);
+                if (tokenResponse && tokenResponse.access_token) {
+                  gdriveState.accessToken = tokenResponse.access_token;
+                  const expiresInSec = Number(tokenResponse.expires_in) || 3500;
+                  gdriveState.tokenExpiresAt = Date.now() + expiresInSec * 1000;
+                  setDriveLinkedFlag(true);
+
+                  if (actionAfterAuth === 'push') {
+                    await pushToGoogleDrive(true);
+                  } else {
+                    await pullFromGoogleDrive(true);
+                  }
+                  finish(true);
+                } else {
+                  updateSyncIndicator('local');
+                  finish(false);
+                }
+              },
+              error_callback: () => {
+                clearTimeout(timer);
+                updateSyncIndicator('local');
+                finish(false);
+              },
+            });
+            client.requestAccessToken({ prompt: '' });
+          } catch (e) {
+            clearTimeout(timer);
+            finish(false);
+          }
+        });
+      }
+
+      function disconnectGoogleDrive() {
+        try {
+          if (gdriveState.accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
             window.google.accounts.oauth2.revoke(gdriveState.accessToken, () => {});
-          } catch (e) {}
-        }
+          }
+        } catch (e) {}
         gdriveState.accessToken = null;
         gdriveState.tokenExpiresAt = 0;
         gdriveState.fileId = null;
         gdriveState.lastSyncedAt = null;
         setDriveLinkedFlag(false);
         updateSyncIndicator('local');
-        showToast('Googleドライブ連携を解除し、ブラウザ保存モードに戻りました');
+        showToast('Googleドライブとの連携を解除しました（ブラウザ保存へ切り替えました）');
       }
 
-      async function deleteGoogleDriveAppData() {
+      async function deleteGoogleDriveData() {
         if (!isDriveConnected()) {
-          showToast('先にGoogleドライブと連携してください', 'warning');
+          showToast('Googleドライブに接続されていません', 'warning');
           return;
         }
-        gdriveState.isSyncing = true;
-        updateSyncIndicator('syncing');
-
         try {
+          updateSyncIndicator('syncing');
           const fileId = gdriveState.fileId || (await findDriveSyncFileId(gdriveState.accessToken));
           if (fileId) {
-            const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
+            const delUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`;
+            const res = await fetch(delUrl, {
               method: 'DELETE',
               headers: { Authorization: `Bearer ${gdriveState.accessToken}` },
             });
             if (!res.ok && res.status !== 404) {
-              throw new Error(`Drive削除エラー (${res.status})`);
+              throw new Error(`削除失敗 (${res.status})`);
             }
           }
-
           gdriveState.fileId = null;
-          gdriveState.isSyncing = false;
-          disconnectGoogleDrive();
-          showToast('Googleドライブ専用領域のデータを削除し、連携を解除しました');
+          gdriveState.accessToken = null;
+          gdriveState.tokenExpiresAt = 0;
+          setDriveLinkedFlag(false);
+          const confirmBox = document.getElementById('gdrive-delete-confirm-box');
+          if (confirmBox) confirmBox.classList.add('hidden');
+          updateSyncIndicator('local');
+          showToast('Googleドライブ専用領域のデータを削除し、連携を解除しました', 'success');
         } catch (err) {
-          console.error('Googleドライブデータ削除失敗:', err);
-          gdriveState.isSyncing = false;
+          console.error('Googleドライブデータ削除エラー:', err);
           updateSyncIndicator('error');
           showToast('Googleドライブ上のデータ削除に失敗しました', 'error');
-        }
-      }
-
-      // =========================================================
-      // 2. 定数定義
-      // =========================================================
-      const PRESET_SHOPS = [
-        'あみあみ',
-        'アニメイト',
-        'Amazon',
-        '楽天ブックス',
-        'グッドスマイルカンパニー',
-        'プレミアムバンダイ',
-        'コトブキヤオンラインショップ',
-        'アニプレックス オンライン',
-        '駿河屋',
-        'メロンブックス',
-        'ヨドバシ.com',
-        'ビックカメラ.com',
-        'スクウェア・エニックス e-STORE',
-        'My Nintendo Store',
-        'BOOTH',
-      ];
-
-      const SHOP_COLOR_MAP = {
-        'あみあみ': {
-          badge: 'border-l-[3px] border-l-rose-600 bg-rose-50/95 dark:bg-rose-950/75 text-rose-900 dark:text-rose-100 border border-rose-200/90 dark:border-rose-800/70',
-          dot: 'bg-rose-600',
-        },
-        'アニメイト': {
-          badge: 'border-l-[3px] border-l-blue-600 bg-blue-50/95 dark:bg-blue-950/75 text-blue-900 dark:text-blue-100 border border-blue-200/90 dark:border-blue-800/70',
-          dot: 'bg-blue-600',
-        },
-        '楽天ブックス': {
-          badge: 'border-l-[3px] border-l-red-600 bg-red-50/95 dark:bg-red-950/75 text-red-900 dark:text-red-100 border border-red-200/90 dark:border-red-800/70',
-          dot: 'bg-red-600',
-        },
-        'Amazon': {
-          badge: 'border-l-[3px] border-l-amber-600 bg-amber-50/95 dark:bg-amber-950/75 text-amber-900 dark:text-amber-100 border border-amber-200/90 dark:border-amber-800/70',
-          dot: 'bg-amber-600',
-        },
-        'グッドスマイルカンパニー': {
-          badge: 'border-l-[3px] border-l-orange-600 bg-orange-50/95 dark:bg-orange-950/75 text-orange-900 dark:text-orange-100 border border-orange-200/90 dark:border-orange-800/70',
-          dot: 'bg-orange-600',
-        },
-        'プレミアムバンダイ': {
-          badge: 'border-l-[3px] border-l-sky-600 bg-sky-50/95 dark:bg-sky-950/75 text-sky-900 dark:text-sky-100 border border-sky-200/90 dark:border-sky-800/70',
-          dot: 'bg-sky-600',
-        },
-        'コトブキヤオンラインショップ': {
-          badge: 'border-l-[3px] border-l-emerald-600 bg-emerald-50/95 dark:bg-emerald-950/75 text-emerald-900 dark:text-emerald-100 border border-emerald-200/90 dark:border-emerald-800/70',
-          dot: 'bg-emerald-600',
-        },
-        'アニプレックス オンライン': {
-          badge: 'border-l-[3px] border-l-indigo-600 bg-indigo-50/95 dark:bg-indigo-950/75 text-indigo-900 dark:text-indigo-100 border border-indigo-200/90 dark:border-indigo-800/70',
-          dot: 'bg-indigo-600',
-        },
-        '駿河屋': {
-          badge: 'border-l-[3px] border-l-teal-600 bg-teal-50/95 dark:bg-teal-950/75 text-teal-900 dark:text-teal-100 border border-teal-200/90 dark:border-teal-800/70',
-          dot: 'bg-teal-600',
-        },
-        'メロンブックス': {
-          badge: 'border-l-[3px] border-l-lime-600 bg-lime-50/95 dark:bg-lime-950/75 text-lime-900 dark:text-lime-100 border border-lime-200/90 dark:border-lime-800/70',
-          dot: 'bg-lime-600',
-        },
-        'BOOTH': {
-          badge: 'border-l-[3px] border-l-pink-600 bg-pink-50/95 dark:bg-pink-950/75 text-pink-900 dark:text-pink-100 border border-pink-200/90 dark:border-pink-800/70',
-          dot: 'bg-pink-600',
-        },
-      };
-
-      const CUSTOM_SHOP_PALETTE = [
-        { badge: 'border-l-[3px] border-l-indigo-600 bg-indigo-50/95 dark:bg-indigo-950/75 text-indigo-900 dark:text-indigo-100 border border-indigo-200/90 dark:border-indigo-800/70', dot: 'bg-indigo-600' },
-        { badge: 'border-l-[3px] border-l-emerald-600 bg-emerald-50/95 dark:bg-emerald-950/75 text-emerald-900 dark:text-emerald-100 border border-emerald-200/90 dark:border-emerald-800/70', dot: 'bg-emerald-600' },
-        { badge: 'border-l-[3px] border-l-violet-600 bg-violet-50/95 dark:bg-violet-950/75 text-violet-900 dark:text-violet-100 border border-violet-200/90 dark:border-violet-800/70', dot: 'bg-violet-600' },
-        { badge: 'border-l-[3px] border-l-teal-600 bg-teal-50/95 dark:bg-teal-950/75 text-teal-900 dark:text-teal-100 border border-teal-200/90 dark:border-teal-800/70', dot: 'bg-teal-600' },
-        { badge: 'border-l-[3px] border-l-pink-600 bg-pink-50/95 dark:bg-pink-950/75 text-pink-900 dark:text-pink-100 border border-pink-200/90 dark:border-pink-800/70', dot: 'bg-pink-600' },
-      ];
-
-      // =========================================================
-      // 3. アプリケーション状態管理 & ユーティリティ
-      // =========================================================
-      function getRealTodayInfo() {
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
-        return {
-          ym: `${y}-${m}`,
-          ymd: `${y}-${m}-${d}`,
-          year: y,
-        };
-      }
-
-      const todayInfo = getRealTodayInfo();
-
-      const state = {
-        items: [],
-        shops: [],
-        currentMonth: todayInfo.ym,
-        pickerYear: todayInfo.year,
-        viewMode: 'calendar',
-        filters: {
-          shop: 'ALL',
-          status: 'ALL',
-          hideCompleted: false,
-          keyword: '',
-        },
-        selectedDayForModal: null,
-      };
-
-      const itemModal = document.getElementById('item-modal');
-      const itemForm = document.getElementById('item-form');
-      const shopSelectEl = document.getElementById('field-shop-select');
-      const shopCustomWrapEl = document.getElementById('field-shop-custom-wrap');
-      const shopCustomInputEl = document.getElementById('field-shop-custom');
-      const monthPickerBtn = document.getElementById('btn-open-month-picker');
-      const monthPickerPopover = document.getElementById('month-picker-popover');
-
-      function showToast(message, type = 'success') {
-        const container = document.getElementById('toast-container');
-        if (!container) return;
-        const toast = document.createElement('div');
-        const colorCls =
-          type === 'error'
-            ? 'bg-rose-800 text-white border-rose-600'
-            : type === 'warning'
-            ? 'bg-amber-800 text-amber-50 border-amber-500'
-            : 'bg-[#1E344D] dark:bg-stone-800 text-[#FAF7F0] border-stone-500/50';
-        toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg border shadow-lg text-xs sm:text-sm font-semibold max-w-sm transition-all duration-200 ${colorCls}`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        setTimeout(() => {
-          toast.classList.add('opacity-0', 'translate-y-1');
-          setTimeout(() => toast.remove(), 220);
-        }, 3200);
-      }
-
-      function getDefaultShopList() {
-        return PRESET_SHOPS.map((name) => ({ name, visible: true, isPreset: true }));
-      }
-
-      function normalizeShopList(rawList) {
-        if (!Array.isArray(rawList) || rawList.length === 0) return getDefaultShopList();
-        const seen = new Set();
-        const result = [];
-        rawList.forEach((entry) => {
-          const name = typeof entry === 'string' ? entry.trim() : (entry && typeof entry.name === 'string' ? entry.name.trim() : '');
-          if (!name || name === 'その他' || seen.has(name)) return;
-          seen.add(name);
-          result.push({
-            name,
-            visible: typeof entry === 'object' && entry !== null && typeof entry.visible === 'boolean' ? entry.visible : true,
-            isPreset: PRESET_SHOPS.includes(name),
-          });
-        });
-        return result.length > 0 ? result : getDefaultShopList();
-      }
-
-      function loadLocalShops() {
-        try {
-          const raw = localStorage.getItem(LOCAL_SHOPS_STORAGE_KEY);
-          if (!raw) return getDefaultShopList();
-          return normalizeShopList(JSON.parse(raw));
-        } catch (e) {
-          return getDefaultShopList();
-        }
-      }
-
-      function saveLocalShops(shops) {
-        try {
-          localStorage.setItem(LOCAL_SHOPS_STORAGE_KEY, JSON.stringify(shops));
-        } catch (e) {}
-      }
-
-      function loadLocalItems() {
-        try {
-          const raw = localStorage.getItem(LOCAL_ITEMS_STORAGE_KEY);
-          if (!raw) return [];
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? normalizeImportedItems(parsed) : [];
-        } catch (e) {
-          return [];
-        }
-      }
-
-      function saveLocalItems(items) {
-        try {
-          localStorage.setItem(LOCAL_ITEMS_STORAGE_KEY, JSON.stringify(items));
-        } catch (e) {}
-      }
-
-      function getVisibleShopNames() {
-        return state.shops.filter((s) => s.visible).map((s) => s.name);
-      }
-
-      function syncItemModalShopOptions(selectedShop = null) {
-        if (!shopSelectEl) return;
-        const visibleNames = getVisibleShopNames();
-        const list = [...visibleNames];
-        if (selectedShop && selectedShop !== 'その他' && !list.includes(selectedShop)) {
-          list.push(selectedShop);
-        }
-        let html = '';
-        list.forEach((name) => {
-          html += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
-        });
-        html += `<option value="その他">その他（自由入力）</option>`;
-        shopSelectEl.innerHTML = html;
-      }
-
-      function renderSettingsShopList() {
-        const container = document.getElementById('settings-shop-list');
-        if (!container) return;
-        let html = '';
-        state.shops.forEach((shopObj, idx) => {
-          const shopStyle = getShopStyle(shopObj.name);
-          const isFirst = idx === 0;
-          const rowOpacity = shopObj.visible
-            ? 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700'
-            : 'bg-stone-100/80 dark:bg-stone-900/40 border-stone-200/70 dark:border-stone-800 opacity-60';
-
-          html += `
-            <div
-              data-shop-row
-              data-index="${idx}"
-              draggable="true"
-              class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border ${rowOpacity} transition cursor-grab active:cursor-grabbing"
-            >
-              <div class="flex items-center gap-2 min-w-0">
-                <span
-                  data-drag-handle
-                  title="ドラッグして並び替え"
-                  class="text-stone-400 dark:text-stone-500 hover:text-stone-700 dark:hover:text-stone-200 font-bold text-sm leading-none px-0.5 cursor-grab touch-none shrink-0"
-                >
-                  ⋮⋮
-                </span>
-                <span class="w-2.5 h-2.5 rounded-full shrink-0 ${shopStyle.dot}"></span>
-                <span class="text-xs font-semibold text-stone-800 dark:text-stone-100 truncate ${shopObj.visible ? '' : 'line-through text-stone-400 dark:text-stone-500'}">
-                  ${escapeHtml(shopObj.name)}
-                </span>
-                ${!shopObj.visible ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 dark:bg-stone-800 text-stone-500 dark:text-stone-400 shrink-0">非表示</span>' : ''}
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  data-shop-action="move-top"
-                  data-index="${idx}"
-                  ${isFirst ? 'disabled' : ''}
-                  title="一番上へ移動"
-                  aria-label="一番上へ移動"
-                  class="w-6 h-6 rounded text-xs font-bold flex items-center justify-center border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/80 disabled:opacity-30 disabled:pointer-events-none transition"
-                >
-                  ⤒
-                </button>
-                <button
-                  type="button"
-                  data-shop-action="toggle-visible"
-                  data-index="${idx}"
-                  title="${shopObj.visible ? '非表示にする' : '表示する'}"
-                  class="px-2 h-6 rounded text-[11px] font-semibold border transition ${
-                    shopObj.visible
-                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
-                      : 'border-stone-300 dark:border-stone-700 bg-stone-200/70 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-300/70'
-                  }"
-                >
-                  ${shopObj.visible ? '表示中' : '非表示'}
-                </button>
-                ${
-                  !shopObj.isPreset
-                    ? `<button
-                        type="button"
-                        data-shop-action="delete"
-                        data-index="${idx}"
-                        title="リストから削除"
-                        class="w-6 h-6 rounded text-xs font-bold flex items-center justify-center border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/50 text-[#B83A2D] dark:text-rose-400 hover:bg-rose-100 transition"
-                      >
-                        ✕
-                      </button>`
-                    : ''
-                }
-              </div>
-            </div>
-          `;
-        });
-        container.innerHTML = html;
-      }
-
-      function switchSettingsTab(tabName) {
-        const tabGeneral = document.getElementById('btn-settings-tab-general');
-        const tabShops = document.getElementById('btn-settings-tab-shops');
-        const panelGeneral = document.getElementById('settings-panel-general');
-        const panelShops = document.getElementById('settings-panel-shops');
-        if (!tabGeneral || !tabShops || !panelGeneral || !panelShops) return;
-
-        const isShops = tabName === 'shops';
-        const activeCls = 'py-1.5 px-3 rounded-md text-xs font-bold bg-white dark:bg-stone-700 text-stone-900 dark:text-stone-50 shadow-2xs transition';
-        const inactiveCls = 'py-1.5 px-3 rounded-md text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition';
-
-        tabGeneral.setAttribute('aria-selected', String(!isShops));
-        tabShops.setAttribute('aria-selected', String(isShops));
-        tabGeneral.className = !isShops ? activeCls : inactiveCls;
-        tabShops.className = isShops ? activeCls : inactiveCls;
-
-        panelGeneral.classList.toggle('hidden', isShops);
-        panelShops.classList.toggle('hidden', !isShops);
-      }
-
-      function syncSettingsButtonsUI() {
-        const isDark = document.documentElement.classList.contains('dark');
-        const isClassic = document.documentElement.classList.contains('classic');
-
-        const setBtnActive = (btnId, active) => {
-          const btn = document.getElementById(btnId);
-          if (!btn) return;
-          btn.setAttribute('aria-pressed', String(active));
-          if (active) {
-            btn.classList.add('ring-2', 'ring-[#1E344D]', 'dark:ring-amber-400', 'bg-amber-50/70', 'dark:bg-stone-700');
-          } else {
-            btn.classList.remove('ring-2', 'ring-[#1E344D]', 'dark:ring-amber-400', 'bg-amber-50/70', 'dark:bg-stone-700');
-          }
-        };
-
-        setBtnActive('btn-setting-theme-light', !isDark);
-        setBtnActive('btn-setting-theme-dark', isDark);
-        setBtnActive('btn-setting-style-modern', !isClassic);
-        setBtnActive('btn-setting-style-classic', isClassic);
-      }
-
-      async function commitShopListChanges(toastMsg = '') {
-        saveLocalShops(state.shops);
-        renderSettingsShopList();
-        renderAll();
-        await saveUserPreferences({ shops: state.shops });
-        if (toastMsg) showToast(toastMsg);
-      }
-
-      function generateId() {
-        return 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-      }
-
-      function escapeHtml(str) {
-        if (str === null || str === undefined) return '';
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function formatCurrency(num) {
-        const val = Number(num) || 0;
-        return val.toLocaleString('ja-JP') + '円';
-      }
-
-      function formatYearMonthJP(ym) {
-        if (!ym || !ym.includes('-')) return ym || '';
-        const [y, m] = ym.split('-');
-        return `${y}年${Number(m)}月`;
-      }
-
-      function formatDateJP(ymd) {
-        if (!ymd || !ymd.includes('-')) return ymd || '';
-        const [y, m, d] = ymd.split('-');
-        return `${y}年${Number(m)}月${Number(d)}日`;
-      }
-
-      function shiftYearMonth(ym, deltaMonths) {
-        const [yStr, mStr] = ym.split('-');
-        let year = parseInt(yStr, 10);
-        let month = parseInt(mStr, 10) - 1 + deltaMonths;
-        const date = new Date(year, month, 1);
-        const ny = date.getFullYear();
-        const nm = String(date.getMonth() + 1).padStart(2, '0');
-        return `${ny}-${nm}`;
-      }
-
-      function getShopStyle(shopName) {
-        const name = (shopName || '').trim();
-        if (SHOP_COLOR_MAP[name]) {
-          return SHOP_COLOR_MAP[name];
-        }
-        if (!name || name === 'その他') {
-          return CUSTOM_SHOP_PALETTE[0];
-        }
-        let hash = 0;
-        for (let i = 0; i < name.length; i++) {
-          hash = name.charCodeAt(i) + ((hash << 5) - hash);
-        }
-        const idx = Math.abs(hash) % CUSTOM_SHOP_PALETTE.length;
-        return CUSTOM_SHOP_PALETTE[idx];
-      }
-
-      function getStatusBadgeHtml(status) {
-        switch (status) {
-          case '発売延期':
-            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-100 dark:bg-orange-950/80 text-orange-800 dark:text-orange-200 border border-orange-300 dark:border-orange-800">
-              <svg class="w-3 h-3 text-orange-600 dark:text-orange-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-              発売延期
-            </span>`;
-          case '発送準備中':
-            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80">発送準備中</span>`;
-          case '受取完了':
-            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-700">受取完了</span>`;
-          case '予約済み':
-          default:
-            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/70 text-[#243B55] dark:text-sky-300 border border-sky-200 dark:border-sky-800/80">予約済み</span>`;
-        }
-      }
-
-      function getPaymentBadgeHtml(payment) {
-        if (payment === '前払い済') {
-          return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50/90 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/70">前払い済</span>`;
-        }
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100/90 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-800">${escapeHtml(payment || '未払い')}</span>`;
-      }
-
-      function updateSyncIndicator(status) {
-        const dot = document.getElementById('sync-dot');
-        const label = document.getElementById('sync-label');
-        const modalBadge = document.getElementById('sync-modal-status-badge');
-        const modalUserInfo = document.getElementById('sync-modal-user-info');
-        const connectBtn = document.getElementById('btn-gdrive-connect');
-        const syncNowBtn = document.getElementById('btn-gdrive-sync-now');
-        const disconnectBtn = document.getElementById('btn-gdrive-disconnect');
-        const deleteTriggerBtn = document.getElementById('btn-gdrive-delete-trigger');
-        const deleteConfirmBox = document.getElementById('gdrive-delete-confirm-box');
-
-        if (!dot || !label) return;
-
-        if (status === 'syncing') {
-          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0';
-          label.textContent = '同期中...';
-          if (modalBadge) modalBadge.textContent = '同期処理中...';
-        } else if (status === 'connected' || isDriveConnected()) {
-          const timeStr = gdriveState.lastSyncedAt
-            ? `${String(gdriveState.lastSyncedAt.getHours()).padStart(2, '0')}:${String(gdriveState.lastSyncedAt.getMinutes()).padStart(2, '0')}`
-            : '完了';
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-          label.textContent = '同期済';
-          if (modalBadge) modalBadge.textContent = '自分のGoogleドライブと自動同期中';
-          if (modalUserInfo) {
-            modalUserInfo.textContent = `あなたのGoogleドライブ内の専用領域（${GDRIVE_BACKUP_FILENAME}）と自動同期されています。（最終同期: ${timeStr}）`;
-          }
-          if (connectBtn) connectBtn.classList.add('hidden');
-          if (syncNowBtn) syncNowBtn.classList.remove('hidden');
-          if (disconnectBtn) disconnectBtn.classList.remove('hidden');
-          if (deleteTriggerBtn) deleteTriggerBtn.classList.remove('hidden');
-          if (deleteConfirmBox) deleteConfirmBox.classList.add('hidden');
-        } else if (status === 'error') {
-          dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
-          label.textContent = '同期エラー';
-          if (modalBadge) modalBadge.textContent = '同期エラー（再連携をお試しください）';
-          if (modalUserInfo) {
-            modalUserInfo.textContent = 'Googleドライブとの通信でエラーが発生しました。下の「Googleドライブと連携して同期」から再認証してください。';
-          }
-          if (connectBtn) connectBtn.classList.remove('hidden');
-          if (syncNowBtn) syncNowBtn.classList.add('hidden');
-          if (disconnectBtn) disconnectBtn.classList.remove('hidden');
-          if (deleteTriggerBtn) deleteTriggerBtn.classList.add('hidden');
-          if (deleteConfirmBox) deleteConfirmBox.classList.add('hidden');
-        } else {
-          const linkedBefore = isDriveLinkedBefore();
-          dot.className = linkedBefore
-            ? 'w-2 h-2 rounded-full bg-amber-400 shrink-0'
-            : 'w-2 h-2 rounded-full bg-sky-500 shrink-0';
-          label.textContent = linkedBefore ? '再接続待ち' : '同期オフ';
-          if (modalBadge) {
-            modalBadge.textContent = linkedBefore ? 'セッション期限切れ（ワンクリックで再同期）' : 'ブラウザ内保存モード';
-          }
-          if (modalUserInfo) {
-            modalUserInfo.textContent = linkedBefore
-              ? '前回Googleドライブと連携していました。「Googleドライブと連携して同期」を押すと最新データを自動インポートします。'
-              : '現在この端末のブラウザに自動保存されています。他の端末と共有するには自分のGoogleドライブと連携してください。';
-          }
-          if (connectBtn) connectBtn.classList.remove('hidden');
-          if (syncNowBtn) syncNowBtn.classList.add('hidden');
-          if (disconnectBtn) disconnectBtn.classList.toggle('hidden', !linkedBefore);
-          if (deleteTriggerBtn) deleteTriggerBtn.classList.add('hidden');
-          if (deleteConfirmBox) deleteConfirmBox.classList.add('hidden');
         }
       }
 
@@ -2439,6 +2281,11 @@
         saveLocalItems(state.items);
         if (isDriveConnected()) {
           await pushToGoogleDrive(true);
+        } else if (isDriveLinkedBefore()) {
+          const reconnected = await trySilentGoogleDriveReconnect('push');
+          if (!reconnected) {
+            showToast('端末に保存しました（ドライブへ反映するには「再接続待ち」から再認証してください）', 'warning');
+          }
         }
       }
 
@@ -2455,83 +2302,23 @@
 
         if (isDriveConnected()) {
           await pushToGoogleDrive(true);
+        } else if (isDriveLinkedBefore()) {
+          await trySilentGoogleDriveReconnect('push');
         }
       }
 
-      function normalizeImportedItems(importedList) {
-        return importedList
-          .filter((item) => item && typeof item.name === 'string' && item.name.trim() !== '')
-          .map((item) => {
-            const confirmedDate = typeof item.confirmedDate === 'string' ? item.confirmedDate.trim() : '';
-            let expectedMonth = typeof item.expectedMonth === 'string' ? item.expectedMonth.trim() : '';
-            if (confirmedDate && confirmedDate.length >= 7) {
-              expectedMonth = confirmedDate.slice(0, 7);
-            }
-            if (!expectedMonth) {
-              expectedMonth = todayInfo.ym;
-            }
-            return {
-              id: item.id || generateId(),
-              name: item.name.trim(),
-              maker: (item.maker || '').trim(),
-              shop: (item.shop || 'その他').trim(),
-              expectedMonth,
-              confirmedDate,
-              status: ['予約済み', '発売延期', '発送準備中', '受取完了'].includes(item.status)
-                ? item.status
-                : '予約済み',
-              payment: ['前払い済', '発送時決済', '代引き・コンビニ'].includes(item.payment)
-                ? item.payment
-                : '前払い済',
-              price: Math.max(0, Number(item.price) || 0),
-              quantity: Math.max(1, Math.min(999, parseInt(item.quantity, 10) || 1)),
-              orderUrl: sanitizeHttpUrl(item.orderUrl || ''),
-              memo: (item.memo || '').trim(),
-            };
-          });
-      }
+      // =========================================================
+      // 5. フィルタリング＆集計・描画ロジック
+      // =========================================================
+      function getFilteredItems(ignoreMonth = false) {
+        const targetYm = formatYearMonth(state.currentYear, state.currentMonth);
+        const kw = state.keyword.trim().toLowerCase();
 
-      function sanitizeHttpUrl(rawUrl) {
-        if (typeof rawUrl !== 'string') return '';
-        const trimmed = rawUrl.trim();
-        if (!trimmed) return '';
-        try {
-          const parsed = new URL(trimmed);
-          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-            return parsed.href;
-          }
-        } catch (e) {}
-        return '';
-      }
-
-      function getItemQuantity(item) {
-        return Math.max(1, Math.min(999, parseInt(item && item.quantity, 10) || 1));
-      }
-
-      function getItemSubtotal(item) {
-        const unitPrice = Math.max(0, Number(item && item.price) || 0);
-        return unitPrice * getItemQuantity(item);
-      }
-
-      function getEffectiveMonth(item) {
-        if (item.confirmedDate && item.confirmedDate.length >= 7) {
-          return item.confirmedDate.slice(0, 7);
-        }
-        return item.expectedMonth || state.currentMonth;
-      }
-
-      function getFilteredItems() {
-        const kw = (state.filters.keyword || '').trim().toLowerCase();
         return state.items.filter((item) => {
-          if (state.filters.shop !== 'ALL' && item.shop !== state.filters.shop) {
-            return false;
-          }
-          if (state.filters.status !== 'ALL' && item.status !== state.filters.status) {
-            return false;
-          }
-          if (state.filters.hideCompleted && item.status === '受取完了') {
-            return false;
-          }
+          if (!ignoreMonth && getEffectiveMonth(item) !== targetYm) return false;
+          if (state.filterShop !== 'ALL' && item.shop !== state.filterShop) return false;
+          if (state.filterStatus !== 'ALL' && item.status !== state.filterStatus) return false;
+          if (state.hideCompleted && item.status === '受取完了') return false;
           if (kw) {
             const hay = `${item.name} ${item.maker} ${item.shop} ${item.memo}`.toLowerCase();
             if (!hay.includes(kw)) return false;
@@ -2540,29 +2327,979 @@
         });
       }
 
-      function updateShopFilterOptions() {
-        const selectEl = document.getElementById('filter-shop');
-        if (!selectEl) return;
-        const currentVal = state.filters.shop;
-        const visibleShops = getVisibleShopNames();
-        const usedShops = Array.from(new Set(state.items.map((it) => it.shop).filter(Boolean)));
-        const merged = [...visibleShops];
-        usedShops.forEach((s) => {
-          if (s !== 'その他' && !merged.includes(s)) merged.push(s);
-        });
-        if (usedShops.includes('その他')) merged.push('その他');
+      function getStatusBadgeHtml(status) {
+        const map = {
+          予約済み: 'bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 border-sky-300/80 dark:border-sky-800',
+          発売延期: 'bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200 border-orange-300/80 dark:border-orange-800',
+          発送準備中: 'bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200 border-indigo-300/80 dark:border-indigo-800',
+          受取完了: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 border-emerald-300/80 dark:border-emerald-800',
+        };
+        const cls = map[status] || map['予約済み'];
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] sm:text-xs font-bold border ${cls}">${escapeHtml(status)}</span>`;
+      }
 
-        let html = `<option value="ALL">すべてのショップ</option>`;
-        merged.forEach((name) => {
-          html += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
-        });
-        selectEl.innerHTML = html;
-        if (Array.from(selectEl.options).some((o) => o.value === currentVal)) {
-          selectEl.value = currentVal;
-        } else {
-          state.filters.shop = 'ALL';
-          selectEl.value = 'ALL';
+      function getPaymentBadgeHtml(payment) {
+        if (payment === '前払い済') {
+          return '<span class="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-semibold bg-stone-200/80 dark:bg-stone-700 text-stone-700 dark:text-stone-200">前払い済</span>';
         }
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/90 text-amber-900 dark:text-amber-200 border border-amber-300/70 dark:border-amber-800">${escapeHtml(payment)}</span>`;
+      }
+
+      function updateShopFilterOptions() {
+        const select = document.getElementById('filter-shop');
+        if (!select) return;
+        const currentVal = state.filterShop;
+        const shopSet = new Set();
+        state.shops.filter((s) => s.enabled).forEach((s) => shopSet.add(s.name));
+        state.items.forEach((it) => {
+          if (it.shop) shopSet.add(it.shop);
+        });
+
+        let html = '<option value="ALL">すべてのショップ</option>';
+        shopSet.forEach((shopName) => {
+          html += `<option value="${escapeHtml(shopName)}">${escapeHtml(shopName)}</option>`;
+        });
+        select.innerHTML = html;
+        select.value = shopSet.has(currentVal) ? currentVal : 'ALL';
+        state.filterShop = select.value;
+      }
+
+      function renderHeroNext() {
+        const itemEl = document.getElementById('arrival-hero-item');
+        const dateEl = document.getElementById('arrival-hero-date');
+        if (!itemEl || !dateEl) return;
+
+        const todayStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+        const currentYm = formatYearMonth(now.getFullYear(), now.getMonth() + 1);
+
+        const upcoming = state.items
+          .filter((it) => it.status !== '受取完了')
+          .filter((it) => {
+            if (it.confirmedDate) return it.confirmedDate >= todayStr;
+            return getEffectiveMonth(it) >= currentYm;
+          })
+          .sort((a, b) => {
+            const ka = a.confirmedDate || `${getEffectiveMonth(a)}-99`;
+            const kb = b.confirmedDate || `${getEffectiveMonth(b)}-99`;
+            return ka.localeCompare(kb);
+          });
+
+        if (upcoming.length === 0) {
+          itemEl.textContent = '直近の未受取アイテムはありません';
+          dateEl.textContent = '右上の「新規登録」から予約グッズを追加できます';
+          return;
+        }
+
+        const next = upcoming[0];
+        const qty = getItemQuantity(next);
+        itemEl.textContent = `${next.name}${qty > 1 ? ` ×${qty}` : ''}`;
+        const dateLabel = next.confirmedDate
+          ? `${next.confirmedDate.replace(/-/g, '/')} お届け予定`
+          : `${getEffectiveMonth(next).replace('-', '年')}月 発売予定（日付未定）`;
+        dateEl.textContent = `${dateLabel} ／ ${next.shop} ／ ${formatYen(getItemTotalPrice(next))}`;
+      }
+
+      function renderSummary() {
+        const monthItems = getFilteredItems(false);
+        let totalCount = 0;
+        let totalPrice = 0;
+        let unpaidPrice = 0;
+
+        monthItems.forEach((it) => {
+          const qty = getItemQuantity(it);
+          const sub = getItemTotalPrice(it);
+          totalCount += qty;
+          totalPrice += sub;
+          if (isUnpaid(it)) unpaidPrice += sub;
+        });
+
+        let allCount = 0;
+        let allTotal = 0;
+        let allUnpaid = 0;
+        state.items.forEach((it) => {
+          if (it.status === '受取完了') return;
+          const qty = getItemQuantity(it);
+          const sub = getItemTotalPrice(it);
+          allCount += qty;
+          allTotal += sub;
+          if (isUnpaid(it)) allUnpaid += sub;
+        });
+
+        const labelMonth = document.getElementById('label-current-month');
+        if (labelMonth) labelMonth.textContent = `${state.currentYear}年${state.currentMonth}月`;
+
+        const countEl = document.getElementById('summary-count');
+        const totalEl = document.getElementById('summary-total-price');
+        const unpaidEl = document.getElementById('summary-unpaid-price');
+        const allUnpaidEl = document.getElementById('summary-all-unpaid-price');
+
+        if (countEl) countEl.textContent = `${totalCount}点`;
+        if (totalEl) totalEl.textContent = formatYen(totalPrice);
+        if (unpaidEl) unpaidEl.textContent = formatYen(unpaidPrice);
+        if (allUnpaidEl) allUnpaidEl.textContent = formatYen(allUnpaid);
+
+        const fAllCount = document.getElementById('forecast-all-count');
+        const fAllTotal = document.getElementById('forecast-all-total');
+        const fAllUnpaid = document.getElementById('forecast-all-unpaid');
+        if (fAllCount) fAllCount.textContent = `${allCount}点`;
+        if (fAllTotal) fAllTotal.textContent = formatYen(allTotal);
+        if (fAllUnpaid) fAllUnpaid.textContent = formatYen(allUnpaid);
+
+        renderPaymentForecast();
+      }
+
+      function renderPaymentForecast() {
+        const container = document.getElementById('payment-forecast-bars');
+        if (!container) return;
+
+        const months = [];
+        let maxVal = 1;
+        for (let i = 0; i < 6; i++) {
+          const d = new Date(state.currentYear, state.currentMonth - 1 + i, 1);
+          const y = d.getFullYear();
+          const m = d.getMonth() + 1;
+          const ym = formatYearMonth(y, m);
+          let total = 0;
+          let unpaid = 0;
+          let count = 0;
+
+          state.items.forEach((it) => {
+            if (getEffectiveMonth(it) === ym) {
+              const sub = getItemTotalPrice(it);
+              total += sub;
+              count += getItemQuantity(it);
+              if (isUnpaid(it)) unpaid += sub;
+            }
+          });
+          if (total > maxVal) maxVal = total;
+          months.push({ y, m, ym, total, unpaid, count });
+        }
+
+        container.innerHTML = months
+          .map((info) => {
+            const pct = Math.min(100, Math.round((info.total / maxVal) * 100));
+            const isCurrent = info.y === state.currentYear && info.m === state.currentMonth;
+            return `
+              <button
+                type="button"
+                data-action="jump-month"
+                data-year="${info.y}"
+                data-month="${info.m}"
+                class="text-left p-2.5 rounded-lg border transition ${
+                  isCurrent
+                    ? 'bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-600'
+                    : 'bg-white/80 dark:bg-stone-900/70 border-stone-200 dark:border-stone-700 hover:border-indigo-300'
+                }"
+              >
+                <div class="flex items-center justify-between text-xs font-bold text-stone-800 dark:text-stone-100">
+                  <span>${info.y}年${info.m}月</span>
+                  <span class="text-[11px] text-stone-500 dark:text-stone-400">${info.count}点</span>
+                </div>
+                <div class="mt-1.5 h-2 w-full rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+                  <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-purple-500" style="width:${pct}%"></div>
+                </div>
+                <div class="mt-1.5 text-xs font-extrabold text-stone-900 dark:text-white tabular-nums">
+                  ${formatYen(info.total)}
+                </div>
+                <div class="text-[10px] text-amber-800 dark:text-amber-300 tabular-nums">
+                  未払 ${formatYen(info.unpaid)}
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function renderCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        if (!grid) return;
+
+        const year = state.currentYear;
+        const month = state.currentMonth;
+        const firstDayOfWeek = new Date(year, month - 1, 1).getDay();
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const todayStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+
+        const monthItems = getFilteredItems(false);
+        const byDate = {};
+        monthItems.forEach((it) => {
+          if (it.confirmedDate) {
+            if (!byDate[it.confirmedDate]) byDate[it.confirmedDate] = [];
+            byDate[it.confirmedDate].push(it);
+          }
+        });
+
+        let html = '';
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          html += `<div class="bg-stone-100/50 dark:bg-stone-900/40 p-1.5 sm:p-2"></div>`;
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${year}-${pad2(month)}-${pad2(day)}`;
+          const isToday = dateStr === todayStr;
+          const dayOfWeek = (firstDayOfWeek + day - 1) % 7;
+          const dayItems = byDate[dateStr] || [];
+
+          const numColor =
+            dayOfWeek === 0
+              ? 'text-[#B83A2D] dark:text-rose-400'
+              : dayOfWeek === 6
+              ? 'text-[#1E344D] dark:text-sky-400'
+              : 'text-stone-700 dark:text-stone-200';
+
+          const visibleItems = dayItems.slice(0, 3);
+          const extraCount = dayItems.length - visibleItems.length;
+
+          const itemsHtml = visibleItems
+            .map((it) => {
+              const isDone = it.status === '受取完了';
+              const isDelay = it.status === '発売延期';
+              const qty = getItemQuantity(it);
+              const chipBg = isDone
+                ? 'bg-emerald-50/90 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-emerald-300/80 dark:border-emerald-800 line-through opacity-75'
+                : isDelay
+                ? 'bg-orange-50 dark:bg-orange-950/80 text-orange-900 dark:text-orange-200 border-orange-300 dark:border-orange-800'
+                : 'bg-indigo-50/90 dark:bg-indigo-950/80 text-indigo-950 dark:text-indigo-100 border-indigo-200/90 dark:border-indigo-800/80';
+
+              return `
+                <button
+                  type="button"
+                  data-action="edit-item"
+                  data-id="${escapeHtml(it.id)}"
+                  class="w-full text-left block truncate text-[11px] font-semibold border ${chipBg}"
+                  title="${escapeHtml(it.name)}（${escapeHtml(it.shop)} / ${formatYen(getItemTotalPrice(it))}）"
+                >
+                  ${isDone ? '✓ ' : ''}${escapeHtml(it.name)}${qty > 1 ? ` ×${qty}` : ''}
+                </button>
+              `;
+            })
+            .join('');
+
+          const moreHtml =
+            extraCount > 0
+              ? `<button type="button" data-action="open-day-detail" data-date="${dateStr}" class="w-full text-center text-[10px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-100/70 dark:bg-indigo-900/50 py-0.5 hover:underline">他 +${extraCount}件</button>`
+              : '';
+
+          html += `
+            <div class="p-1.5 sm:p-2 flex flex-col justify-between gap-1 relative group">
+              <div class="flex items-center justify-between gap-1">
+                <button
+                  type="button"
+                  data-action="open-day-detail"
+                  data-date="${dateStr}"
+                  class="inline-flex items-center justify-center w-6 h-6 text-xs font-bold tabular-nums ${
+                    isToday
+                      ? 'rounded-full bg-[#B83A2D] dark:bg-amber-500 text-white dark:text-stone-950 shadow-2xs'
+                      : `${numColor} hover:bg-stone-200/70 dark:hover:bg-stone-700`
+                  }"
+                >
+                  ${day}
+                </button>
+                <button
+                  type="button"
+                  data-action="add-on-date"
+                  data-date="${dateStr}"
+                  class="opacity-0 group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-full text-xs font-bold text-stone-500 hover:text-indigo-600 hover:bg-indigo-100/80 dark:hover:bg-stone-700 transition"
+                  title="${month}月${day}日に新規登録"
+                >
+                  ＋
+                </button>
+              </div>
+              <div class="space-y-1 flex-1 overflow-hidden">
+                ${itemsHtml}
+                ${moreHtml}
+              </div>
+            </div>
+          `;
+        }
+
+        const totalCells = firstDayOfWeek + daysInMonth;
+        const remainder = totalCells % 7;
+        if (remainder !== 0) {
+          for (let i = 0; i < 7 - remainder; i++) {
+            html += `<div class="bg-stone-100/50 dark:bg-stone-900/40 p-1.5 sm:p-2"></div>`;
+          }
+        }
+
+        grid.innerHTML = html;
+      }
+
+      function renderMonthlyList() {
+        const container = document.getElementById('view-list-container');
+        if (!container) return;
+
+        const monthItems = getFilteredItems(false).sort((a, b) => {
+          const da = a.confirmedDate || '9999-99-99';
+          const db = b.confirmedDate || '9999-99-99';
+          return da.localeCompare(db);
+        });
+
+        if (monthItems.length === 0) {
+          container.innerHTML = `
+            <div class="washi-frame p-8 text-center space-y-2">
+              <p class="font-mincho text-base font-bold text-stone-700 dark:text-stone-200">
+                ${state.currentYear}年${state.currentMonth}月の該当アイテムはありません
+              </p>
+              <p class="text-xs text-stone-500 dark:text-stone-400">
+                「新規登録」ボタンから予約グッズを追加するか、別の月へ切り替えてください。
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = monthItems
+          .map((it) => {
+            const isDone = it.status === '受取完了';
+            const qty = getItemQuantity(it);
+            const total = getItemTotalPrice(it);
+            const safeUrl = sanitizeUrl(it.orderUrl);
+            const dateBadge = it.confirmedDate
+              ? `<span class="font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">${escapeHtml(it.confirmedDate.replace(/-/g, '/'))} 到着予定</span>`
+              : `<span class="font-semibold text-stone-500 dark:text-stone-400">${escapeHtml(it.expectedMonth.replace('-', '年'))}月（日付未定）</span>`;
+
+            return `
+              <div class="washi-frame p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isDone ? 'opacity-75' : ''}">
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${getStatusBadgeHtml(it.status)}
+                    ${getPaymentBadgeHtml(it.payment)}
+                    <span class="text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-200/70 dark:bg-stone-800 px-2 py-0.5 rounded-xs">
+                      ${escapeHtml(it.shop)}
+                    </span>
+                    <span class="text-xs">${dateBadge}</span>
+                  </div>
+                  <div class="font-bold text-sm sm:text-base text-stone-900 dark:text-white ${isDone ? 'line-through' : ''}">
+                    ${escapeHtml(it.name)}
+                    ${qty > 1 ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-xs bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200">×${qty}</span>` : ''}
+                  </div>
+                  ${it.maker ? `<div class="text-xs text-stone-500 dark:text-stone-400">${escapeHtml(it.maker)}</div>` : ''}
+                  ${it.memo ? `<div class="text-xs text-stone-600 dark:text-stone-300 bg-stone-100/80 dark:bg-stone-800/60 px-2.5 py-1.5 rounded">${escapeHtml(it.memo)}</div>` : ''}
+                </div>
+
+                <div class="flex flex-wrap sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-200/70 dark:border-stone-800">
+                  <div class="font-mincho text-base sm:text-lg font-extrabold text-stone-900 dark:text-white tabular-nums">
+                    ${formatYen(total)}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${
+                      safeUrl
+                        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 hover:underline">注文URL ↗</a>`
+                        : ''
+                    }
+                    <button
+                      type="button"
+                      data-action="toggle-complete"
+                      data-id="${escapeHtml(it.id)}"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${
+                        isDone
+                          ? 'bg-emerald-600 text-white border-emerald-700'
+                          : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                      }"
+                    >
+                      ${isDone ? '✓ 受取済' : '○ 受取完了'}
+                    </button>
+                    <button
+                      type="button"
+                      data-action="edit-item"
+                      data-id="${escapeHtml(it.id)}"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[#243B55] hover:bg-[#1B2D42] dark:bg-indigo-600 dark:hover:bg-indigo-500 transition"
+                    >
+                      編集
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderUndecidedSidebar() {
+        const listEl = document.getElementById('undecided-list');
+        const badgeEl = document.getElementById('undecided-count-badge');
+        const monthLabelEl = document.getElementById('undecided-month-label');
+        if (!listEl) return;
+
+        if (monthLabelEl) {
+          monthLabelEl.textContent = `${state.currentYear}年${state.currentMonth}月`;
+        }
+
+        const undecidedItems = getFilteredItems(false).filter((it) => !it.confirmedDate);
+        if (badgeEl) badgeEl.textContent = `${undecidedItems.length}件`;
+
+        if (undecidedItems.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-4 text-center text-xs text-stone-500 dark:text-stone-400">
+              この月の日付未定アイテムはありません
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = undecidedItems
+          .map((it) => {
+            const isDone = it.status === '受取完了';
+            const qty = getItemQuantity(it);
+            const safeUrl = sanitizeUrl(it.orderUrl);
+            const defaultDateInput = `${state.currentYear}-${pad2(state.currentMonth)}-01`;
+
+            return `
+              <div class="p-3 bg-white/90 dark:bg-stone-900/80 border border-stone-300/80 dark:border-stone-700 space-y-2 shadow-2xs">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1 mb-1">
+                      ${getStatusBadgeHtml(it.status)}
+                      <span class="text-[10px] font-semibold text-stone-600 dark:text-stone-300 bg-stone-200/70 dark:bg-stone-800 px-1.5 py-0.5 rounded-xs">
+                        ${escapeHtml(it.shop)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      data-action="edit-item"
+                      data-id="${escapeHtml(it.id)}"
+                      class="text-left font-bold text-xs sm:text-sm text-stone-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-300 leading-snug ${isDone ? 'line-through opacity-70' : ''}"
+                    >
+                      ${escapeHtml(it.name)}${qty > 1 ? ` ×${qty}` : ''}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    data-action="toggle-complete"
+                    data-id="${escapeHtml(it.id)}"
+                    title="受取完了を切り替え"
+                    class="px-2 py-1 rounded text-[11px] font-bold border shrink-0 ${
+                      isDone
+                        ? 'bg-emerald-600 text-white border-emerald-700'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 border-stone-300 dark:border-stone-600'
+                    }"
+                  >
+                    ${isDone ? '✓' : '○'}
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-stone-600 dark:text-stone-300 tabular-nums">
+                  <span>${formatYen(getItemTotalPrice(it))}</span>
+                  ${
+                    safeUrl
+                      ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:underline">注文URL ↗</a>`
+                      : ''
+                  }
+                </div>
+
+                <div class="pt-1.5 border-t border-stone-200/80 dark:border-stone-800 flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    aria-label="確定発送日"
+                    value="${defaultDateInput}"
+                    class="flex-1 min-w-0 px-2 py-1 text-xs border border-stone-300 dark:border-stone-600 bg-[#FAF7F0] dark:bg-stone-800 text-stone-800 dark:text-stone-100 dark:[color-scheme:dark] tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    data-action="confirm-date"
+                    data-id="${escapeHtml(it.id)}"
+                    class="px-2.5 py-1 text-xs font-bold text-white bg-[#243B55] hover:bg-[#1B2D42] dark:bg-indigo-600 dark:hover:bg-indigo-500 shrink-0 transition"
+                  >
+                    確定
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderAll() {
+        updateShopFilterOptions();
+        renderHeroNext();
+        renderSummary();
+        renderCalendar();
+        renderMonthlyList();
+        renderUndecidedSidebar();
+      }
+
+      // =========================================================
+      // 6. 年月ピッカーポップオーバー
+      // =========================================================
+      function renderMonthPickerGrid() {
+        const label = document.getElementById('label-picker-year');
+        const grid = document.getElementById('month-picker-grid');
+        if (!label || !grid) return;
+
+        label.textContent = `${state.pickerYear}年`;
+        let html = '';
+        for (let m = 1; m <= 12; m++) {
+          const isSelected = state.pickerYear === state.currentYear && m === state.currentMonth;
+          const isRealNow = state.pickerYear === now.getFullYear() && m === now.getMonth() + 1;
+          html += `
+            <button
+              type="button"
+              data-action="pick-month"
+              data-year="${state.pickerYear}"
+              data-month="${m}"
+              class="soft-month-cell py-2 text-xs font-bold tabular-nums ${
+                isSelected
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : isRealNow
+                  ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-300/80 dark:border-indigo-700'
+                  : 'bg-stone-100/80 dark:bg-stone-800/80 text-stone-700 dark:text-stone-200 hover:bg-indigo-100/70 dark:hover:bg-stone-700'
+              }"
+            >
+              ${m}月
+            </button>
+          `;
+        }
+        grid.innerHTML = html;
+      }
+
+      function toggleMonthPicker() {
+        const pop = document.getElementById('month-picker-popover');
+        const btn = document.getElementById('btn-open-month-picker');
+        if (!pop) return;
+        const willOpen = pop.classList.contains('hidden');
+        if (willOpen) {
+          state.pickerYear = state.currentYear;
+          renderMonthPickerGrid();
+          pop.classList.remove('hidden');
+          if (btn) btn.setAttribute('aria-expanded', 'true');
+        } else {
+          closeMonthPicker();
+        }
+      }
+
+      function closeMonthPicker() {
+        const pop = document.getElementById('month-picker-popover');
+        const btn = document.getElementById('btn-open-month-picker');
+        if (pop) pop.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      // =========================================================
+      // 7. 新規登録・編集モーダル操作
+      // =========================================================
+      function syncShopSelectOptions(selectedShop) {
+        const select = document.getElementById('field-shop-select');
+        const customWrap = document.getElementById('field-shop-custom-wrap');
+        const customInput = document.getElementById('field-shop-custom');
+        if (!select) return;
+
+        const enabledShops = state.shops.filter((s) => s.enabled).map((s) => s.name);
+        let html = enabledShops
+          .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+          .join('');
+        html += '<option value="その他">その他（自由入力）</option>';
+        select.innerHTML = html;
+
+        if (!selectedShop) {
+          select.value = enabledShops[0] || 'その他';
+          if (customWrap) customWrap.classList.toggle('hidden', select.value !== 'その他');
+          if (customInput) customInput.value = '';
+        } else if (enabledShops.includes(selectedShop)) {
+          select.value = selectedShop;
+          if (customWrap) customWrap.classList.add('hidden');
+          if (customInput) customInput.value = '';
+        } else {
+          select.value = 'その他';
+          if (customWrap) customWrap.classList.remove('hidden');
+          if (customInput) customInput.value = selectedShop;
+        }
+      }
+
+      function updateSubtotalPreview() {
+        const priceEl = document.getElementById('field-price');
+        const qtyEl = document.getElementById('field-quantity');
+        const previewEl = document.getElementById('field-subtotal-preview');
+        if (!priceEl || !qtyEl || !previewEl) return;
+        const unit = Math.max(0, Number(priceEl.value) || 0);
+        const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+        previewEl.textContent = `小計：${formatYen(unit * qty)}`;
+      }
+
+      function updateFieldUrlPreview() {
+        const urlInput = document.getElementById('field-order-url');
+        const openBtn = document.getElementById('btn-open-field-url');
+        if (!urlInput || !openBtn) return;
+        const safe = sanitizeUrl(urlInput.value);
+        if (safe) {
+          openBtn.href = safe;
+          openBtn.classList.remove('hidden');
+        } else {
+          openBtn.href = '#';
+          openBtn.classList.add('hidden');
+        }
+      }
+
+      function openItemModal(item = null, presetDate = '') {
+        const modal = document.getElementById('item-modal');
+        const titleEl = document.getElementById('modal-title');
+        const quickActions = document.getElementById('modal-quick-actions');
+        const deleteArea = document.getElementById('modal-delete-area');
+        const confirmBox = document.getElementById('delete-confirm-box');
+        if (!modal) return;
+
+        if (confirmBox) confirmBox.classList.add('hidden');
+
+        if (item) {
+          titleEl.textContent = 'アイテム情報の編集';
+          if (quickActions) quickActions.classList.remove('hidden');
+          if (deleteArea) deleteArea.classList.remove('hidden');
+
+          document.getElementById('field-id').value = item.id;
+          document.getElementById('field-name').value = item.name;
+          document.getElementById('field-maker').value = item.maker || '';
+          syncShopSelectOptions(item.shop);
+          document.getElementById('field-expected-month').value = item.expectedMonth || formatYearMonth(state.currentYear, state.currentMonth);
+          document.getElementById('field-confirmed-date').value = item.confirmedDate || '';
+          document.getElementById('field-status').value = item.status || '予約済み';
+          document.getElementById('field-payment').value = item.payment || '発送時決済';
+          document.getElementById('field-price').value = item.price || '';
+          document.getElementById('field-quantity').value = getItemQuantity(item);
+          document.getElementById('field-order-url').value = item.orderUrl || '';
+          document.getElementById('field-memo').value = item.memo || '';
+        } else {
+          titleEl.textContent = '新規アイテム登録';
+          if (quickActions) quickActions.classList.add('hidden');
+          if (deleteArea) deleteArea.classList.add('hidden');
+
+          document.getElementById('field-id').value = '';
+          document.getElementById('field-name').value = '';
+          document.getElementById('field-maker').value = '';
+          syncShopSelectOptions('');
+          const defaultYm = presetDate ? presetDate.slice(0, 7) : formatYearMonth(state.currentYear, state.currentMonth);
+          document.getElementById('field-expected-month').value = defaultYm;
+          document.getElementById('field-confirmed-date').value = presetDate || '';
+          document.getElementById('field-status').value = '予約済み';
+          document.getElementById('field-payment').value = '発送時決済';
+          document.getElementById('field-price').value = '';
+          document.getElementById('field-quantity').value = 1;
+          document.getElementById('field-order-url').value = '';
+          document.getElementById('field-memo').value = '';
+        }
+
+        updateSubtotalPreview();
+        updateFieldUrlPreview();
+        modal.classList.remove('hidden');
+      }
+
+      function closeItemModal() {
+        const modal = document.getElementById('item-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('field-id').value.trim();
+        const name = document.getElementById('field-name').value.trim();
+        if (!name) {
+          showToast('商品名を入力してください', 'warning');
+          return;
+        }
+
+        const shopSelect = document.getElementById('field-shop-select').value;
+        const shopCustom = document.getElementById('field-shop-custom').value.trim();
+        const shop = shopSelect === 'その他' ? shopCustom || 'その他' : shopSelect;
+
+        const expectedMonth = document.getElementById('field-expected-month').value || formatYearMonth(state.currentYear, state.currentMonth);
+        const confirmedDate = document.getElementById('field-confirmed-date').value || '';
+        const status = document.getElementById('field-status').value || '予約済み';
+        const payment = document.getElementById('field-payment').value || '発送時決済';
+        const price = Math.max(0, Number(document.getElementById('field-price').value) || 0);
+        const quantity = Math.max(1, parseInt(document.getElementById('field-quantity').value, 10) || 1);
+        const orderUrl = sanitizeUrl(document.getElementById('field-order-url').value);
+        const memo = document.getElementById('field-memo').value.trim();
+
+        if (id) {
+          const idx = state.items.findIndex((it) => it.id === id);
+          if (idx !== -1) {
+            state.items[idx] = {
+              ...state.items[idx],
+              name,
+              maker: document.getElementById('field-maker').value.trim(),
+              shop,
+              expectedMonth,
+              confirmedDate,
+              status,
+              payment,
+              price,
+              quantity,
+              orderUrl,
+              memo,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          showToast('アイテム情報を更新しました', 'success');
+        } else {
+          state.items.push({
+            id: `item_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            name,
+            maker: document.getElementById('field-maker').value.trim(),
+            shop,
+            expectedMonth,
+            confirmedDate,
+            status,
+            payment,
+            price,
+            quantity,
+            orderUrl,
+            memo,
+            updatedAt: new Date().toISOString(),
+          });
+          showToast('新しい予約アイテムを登録しました', 'success');
+        }
+
+        closeItemModal();
+        renderAll();
+        await persistAllChanges();
+      }
+
+      async function handleDeleteItem() {
+        const id = document.getElementById('field-id').value.trim();
+        if (!id) return;
+        state.items = state.items.filter((it) => it.id !== id);
+        closeItemModal();
+        renderAll();
+        showToast('アイテムを削除しました');
+        await persistAllChanges();
+      }
+
+      async function handleDelayOneMonth() {
+        const id = document.getElementById('field-id').value.trim();
+        if (!id) return;
+        const idx = state.items.findIndex((it) => it.id === id);
+        if (idx === -1) return;
+
+        const target = state.items[idx];
+        const baseYm = getEffectiveMonth(target);
+        const [yStr, mStr] = baseYm.split('-');
+        const nextDate = new Date(Number(yStr), Number(mStr), 1);
+        const nextYm = formatYearMonth(nextDate.getFullYear(), nextDate.getMonth() + 1);
+
+        target.expectedMonth = nextYm;
+        target.confirmedDate = '';
+        target.status = '発売延期';
+        target.updatedAt = new Date().toISOString();
+
+        closeItemModal();
+        renderAll();
+        showToast(`発売予定を ${nextDate.getFullYear()}年${nextDate.getMonth() + 1}月 に延期しました`, 'warning');
+        await persistAllChanges();
+      }
+
+      function handleDuplicateItem() {
+        const titleEl = document.getElementById('modal-title');
+        const quickActions = document.getElementById('modal-quick-actions');
+        const deleteArea = document.getElementById('modal-delete-area');
+
+        document.getElementById('field-id').value = '';
+        document.getElementById('field-name').value = '';
+        document.getElementById('field-price').value = '';
+        document.getElementById('field-quantity').value = 1;
+        updateSubtotalPreview();
+
+        if (titleEl) titleEl.textContent = '複製して新規登録（商品名を入力）';
+        if (quickActions) quickActions.classList.add('hidden');
+        if (deleteArea) deleteArea.classList.add('hidden');
+
+        const nameInput = document.getElementById('field-name');
+        if (nameInput) nameInput.focus();
+        showToast('ショップや予定月を引き継ぎました。新しい商品名を入力してください');
+      }
+
+      function handleAddGoogleCalendar() {
+        const name = document.getElementById('field-name').value.trim() || '予約グッズお届け予定';
+        const shopSelect = document.getElementById('field-shop-select').value;
+        const shopCustom = document.getElementById('field-shop-custom').value.trim();
+        const shop = shopSelect === 'その他' ? shopCustom : shopSelect;
+        const confirmedDate = document.getElementById('field-confirmed-date').value;
+        const expectedMonth = document.getElementById('field-expected-month').value;
+        const price = Math.max(0, Number(document.getElementById('field-price').value) || 0);
+        const qty = Math.max(1, parseInt(document.getElementById('field-quantity').value, 10) || 1);
+        const memo = document.getElementById('field-memo').value.trim();
+
+        const targetDate = confirmedDate || `${expectedMonth}-01`;
+        const ymd = targetDate.replace(/-/g, '');
+        const dObj = new Date(targetDate + 'T00:00:00');
+        dObj.setDate(dObj.getDate() + 1);
+        const nextYmd = `${dObj.getFullYear()}${pad2(dObj.getMonth() + 1)}${pad2(dObj.getDate())}`;
+
+        const details = [
+          `購入ショップ: ${shop}`,
+          `合計金額: ${formatYen(price * qty)}（${qty}個）`,
+          memo ? `メモ: ${memo}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+          `【お届け予定】${name}`
+        )}&dates=${ymd}/${nextYmd}&details=${encodeURIComponent(details)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+
+      async function toggleCompleteItem(id) {
+        const idx = state.items.findIndex((it) => it.id === id);
+        if (idx === -1) return;
+        const current = state.items[idx].status;
+        state.items[idx].status = current === '受取完了' ? '予約済み' : '受取完了';
+        state.items[idx].updatedAt = new Date().toISOString();
+        renderAll();
+        if (state.selectedDayDate) {
+          openDayDetailModal(state.selectedDayDate);
+        }
+        showToast(
+          state.items[idx].status === '受取完了' ? '「受取完了」にしました' : '「予約済み」に戻しました',
+          'success'
+        );
+        await persistAllChanges();
+      }
+
+      // =========================================================
+      // 8. 日別詳細モーダル
+      // =========================================================
+      function openDayDetailModal(dateStr) {
+        state.selectedDayDate = dateStr;
+        const modal = document.getElementById('day-detail-modal');
+        const titleEl = document.getElementById('day-detail-title');
+        const listEl = document.getElementById('day-detail-list');
+        if (!modal || !listEl) return;
+
+        const [y, m, d] = dateStr.split('-');
+        if (titleEl) titleEl.textContent = `${Number(y)}年${Number(m)}月${Number(d)}日の到着予定`;
+
+        const dayItems = getFilteredItems(false).filter((it) => it.confirmedDate === dateStr);
+        if (dayItems.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-stone-500 dark:text-stone-400 text-center py-6">この日の到着予定はありません</p>`;
+        } else {
+          listEl.innerHTML = dayItems
+            .map((it) => {
+              const isDone = it.status === '受取完了';
+              const qty = getItemQuantity(it);
+              const safeUrl = sanitizeUrl(it.orderUrl);
+              return `
+                <div class="p-3 rounded-lg bg-white dark:bg-stone-800/90 border border-stone-200 dark:border-stone-700 flex items-center justify-between gap-2">
+                  <button type="button" data-action="edit-item" data-id="${escapeHtml(it.id)}" class="text-left flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      ${getStatusBadgeHtml(it.status)}
+                      <span class="text-[11px] text-stone-500 dark:text-stone-400">${escapeHtml(it.shop)}</span>
+                    </div>
+                    <div class="font-bold text-sm text-stone-900 dark:text-white truncate ${isDone ? 'line-through opacity-70' : ''}">
+                      ${escapeHtml(it.name)}${qty > 1 ? ` ×${qty}` : ''}
+                    </div>
+                    <div class="text-xs text-stone-600 dark:text-stone-300 mt-0.5 tabular-nums">
+                      ${formatYen(getItemTotalPrice(it))}
+                    </div>
+                  </button>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${
+                      safeUrl
+                        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1.5 rounded text-xs font-bold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70">↗</a>`
+                        : ''
+                    }
+                    <button
+                      type="button"
+                      data-action="toggle-complete"
+                      data-id="${escapeHtml(it.id)}"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${
+                        isDone
+                          ? 'bg-emerald-600 text-white border-emerald-700'
+                          : 'bg-stone-100 dark:bg-stone-700 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-600'
+                      }"
+                    >
+                      ${isDone ? '✓ 受取済' : '○ 完了'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeDayDetailModal() {
+        state.selectedDayDate = '';
+        const modal = document.getElementById('day-detail-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      // =========================================================
+      // 9. 設定モーダル（テーマ・ショップ並び替え・JSON保存/復元）
+      // =========================================================
+      function syncSettingsButtonsUI() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const isClassic = document.documentElement.classList.contains('classic');
+
+        const btnLight = document.getElementById('btn-setting-theme-light');
+        const btnDark = document.getElementById('btn-setting-theme-dark');
+        const btnModern = document.getElementById('btn-setting-style-modern');
+        const btnClassic = document.getElementById('btn-setting-style-classic');
+
+        const applyActive = (btn, active) => {
+          if (!btn) return;
+          btn.setAttribute('aria-pressed', String(active));
+          if (active) {
+            btn.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/70');
+          } else {
+            btn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/70');
+          }
+        };
+
+        applyActive(btnLight, !isDark);
+        applyActive(btnDark, isDark);
+        applyActive(btnModern, !isClassic);
+        applyActive(btnClassic, isClassic);
+      }
+
+      function renderSettingsShopList() {
+        const container = document.getElementById('settings-shop-list');
+        if (!container) return;
+
+        container.innerHTML = state.shops
+          .map(
+            (shop, idx) => `
+            <div
+              draggable="true"
+              data-shop-index="${idx}"
+              class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-xs"
+            >
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="cursor-grab text-stone-400 font-bold select-none" title="ドラッグして並び替え">⋮⋮</span>
+                <input
+                  type="checkbox"
+                  data-action="toggle-shop"
+                  data-shop-index="${idx}"
+                  ${shop.enabled ? 'checked' : ''}
+                  class="w-3.5 h-3.5 rounded-xs"
+                />
+                <span class="truncate font-semibold ${shop.enabled ? 'text-stone-800 dark:text-stone-100' : 'text-stone-400 line-through'}">
+                  ${escapeHtml(shop.name)}
+                </span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  data-action="top-shop"
+                  data-shop-index="${idx}"
+                  class="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-stone-600 dark:text-stone-300 font-bold"
+                  title="一番上へ移動"
+                >
+                  ⤒
+                </button>
+                <button
+                  type="button"
+                  data-action="delete-shop"
+                  data-shop-index="${idx}"
+                  class="px-1.5 py-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-950 text-stone-400 hover:text-rose-600 font-bold"
+                  title="削除"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
       }
 
       function exportItemsToJson() {
@@ -2576,37 +3313,33 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `itsuka-no-otodokemono-${todayInfo.ymd}.json`;
+        a.download = `itsuka-no-otodokemono-backup-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        showToast('JSONバックアップファイルをダウンロードしました');
+        showToast('JSONバックアップファイルを保存しました', 'success');
       }
 
       function handleJsonImportFile(file) {
+        if (!file) return;
         const reader = new FileReader();
         reader.onload = async (ev) => {
           try {
-            const parsed = JSON.parse(String(ev.target.result || ''));
-            const list = Array.isArray(parsed)
-              ? parsed
-              : parsed && Array.isArray(parsed.items)
-              ? parsed.items
-              : null;
-            if (!list) {
-              showToast('有効なJSONデータ形式ではありません', 'error');
-              return;
+            const parsed = JSON.parse(String(ev.target.result || '{}'));
+            const rawItems = Array.isArray(parsed) ? parsed : parsed.items;
+            if (!Array.isArray(rawItems)) {
+              throw new Error('不正なJSON形式です');
             }
-            state.items = normalizeImportedItems(list);
-            if (parsed && Array.isArray(parsed.shops) && parsed.shops.length > 0) {
+            state.items = normalizeImportedItems(rawItems);
+            if (Array.isArray(parsed.shops) && parsed.shops.length > 0) {
               state.shops = normalizeShopList(parsed.shops);
               saveLocalShops(state.shops);
               renderSettingsShopList();
             }
             renderAll();
             await persistAllChanges();
-            showToast(`${state.items.length}件のアイテムデータを復元しました`);
+            showToast(`${state.items.length}件のデータをJSONから復元しました`, 'success');
           } catch (err) {
             showToast('JSONファイルの読み込みに失敗しました', 'error');
           }
@@ -2614,65 +3347,354 @@
         reader.readAsText(file);
       }
 
-      function renderMonthPickerGrid() {
-        const yearLabel = document.getElementById('label-picker-year');
-        const grid = document.getElementById('month-picker-grid');
-        if (!yearLabel || !grid) return;
-
-        yearLabel.textContent = `${state.pickerYear}年`;
-
-        const countByMonth = {};
-        state.items.forEach((item) => {
-          const ym = getEffectiveMonth(item);
-          countByMonth[ym] = (countByMonth[ym] || 0) + getItemQuantity(item);
+      // =========================================================
+      // 10. イベントリスナー登録＆初期化
+      // =========================================================
+      function bindEvents() {
+        // ヘッダーボタン
+        document.getElementById('btn-new-item')?.addEventListener('click', () => openItemModal(null));
+        document.getElementById('btn-open-settings')?.addEventListener('click', () => {
+          syncSettingsButtonsUI();
+          renderSettingsShopList();
+          document.getElementById('modal-settings')?.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-settings')?.addEventListener('click', () => {
+          document.getElementById('modal-settings')?.classList.add('hidden');
         });
 
-        let html = '';
-        for (let m = 1; m <= 12; m++) {
-          const ym = `${state.pickerYear}-${String(m).padStart(2, '0')}`;
-          const isSelected = ym === state.currentMonth;
-          const isThisMonth = ym === todayInfo.ym;
-          const cnt = countByMonth[ym] || 0;
+        document.getElementById('btn-sync-status')?.addEventListener('click', () => {
+          updateSyncIndicator();
+          document.getElementById('sync-modal')?.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-sync-modal')?.addEventListener('click', () => {
+          document.getElementById('sync-modal')?.classList.add('hidden');
+        });
 
-          const btnStyle = isSelected
-            ? 'bg-[#5E4BD8] text-white font-bold shadow-xs'
-            : isThisMonth
-            ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700 font-bold'
-            : 'bg-stone-100/80 dark:bg-stone-800/80 text-stone-800 dark:text-stone-200 hover:bg-indigo-50 dark:hover:bg-stone-700 font-semibold';
+        // Googleドライブ同期モーダル操作
+        document.getElementById('btn-gdrive-connect')?.addEventListener('click', () => requestGoogleDriveAuth('consent'));
+        document.getElementById('btn-gdrive-sync-now')?.addEventListener('click', () => pullFromGoogleDrive(false));
+        document.getElementById('btn-gdrive-disconnect')?.addEventListener('click', disconnectGoogleDrive);
+        document.getElementById('btn-gdrive-delete-trigger')?.addEventListener('click', () => {
+          document.getElementById('gdrive-delete-confirm-box')?.classList.remove('hidden');
+        });
+        document.getElementById('btn-gdrive-delete-cancel')?.addEventListener('click', () => {
+          document.getElementById('gdrive-delete-confirm-box')?.classList.add('hidden');
+        });
+        document.getElementById('btn-gdrive-delete-confirm')?.addEventListener('click', deleteGoogleDriveData);
 
-          html += `
-            <button
-              type="button"
-              data-pick-month="${ym}"
-              class="soft-month-cell py-2 px-1 text-center text-xs ${btnStyle}"
-            >
-              <div>${m}月</div>
-              <div class="text-[10px] mt-0.5 ${isSelected ? 'text-indigo-100' : 'text-stone-400 dark:text-stone-400'} tabular-nums">
-                ${cnt > 0 ? `${cnt}点` : '・'}
-              </div>
-            </button>
-          `;
-        }
-        grid.innerHTML = html;
-      }
+        // 月切り替え＆ピッカー
+        document.getElementById('btn-prev-month')?.addEventListener('click', () => {
+          const d = new Date(state.currentYear, state.currentMonth - 2, 1);
+          state.currentYear = d.getFullYear();
+          state.currentMonth = d.getMonth() + 1;
+          renderAll();
+        });
+        document.getElementById('btn-next-month')?.addEventListener('click', () => {
+          const d = new Date(state.currentYear, state.currentMonth, 1);
+          state.currentYear = d.getFullYear();
+          state.currentMonth = d.getMonth() + 1;
+          renderAll();
+        });
+        document.getElementById('btn-today-month')?.addEventListener('click', () => {
+          const t = new Date();
+          state.currentYear = t.getFullYear();
+          state.currentMonth = t.getMonth() + 1;
+          renderAll();
+        });
 
-      function toggleMonthPicker() {
-        if (!monthPickerPopover || !monthPickerBtn) return;
-        const isOpen = !monthPickerPopover.classList.contains('hidden');
-        if (isOpen) {
-          closeMonthPicker();
-        } else {
-          state.pickerYear = parseInt(state.currentMonth.split('-')[0], 10) || todayInfo.year;
+        document.getElementById('btn-open-month-picker')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMonthPicker();
+        });
+        document.getElementById('btn-picker-prev-year')?.addEventListener('click', () => {
+          state.pickerYear -= 1;
           renderMonthPickerGrid();
-          monthPickerPopover.classList.remove('hidden');
-          monthPickerBtn.setAttribute('aria-expanded', 'true');
-        }
-      }
+        });
+        document.getElementById('btn-picker-next-year')?.addEventListener('click', () => {
+          state.pickerYear += 1;
+          renderMonthPickerGrid();
+        });
+        document.getElementById('btn-picker-this-month')?.addEventListener('click', () => {
+          const t = new Date();
+          state.currentYear = t.getFullYear();
+          state.currentMonth = t.getMonth() + 1;
+          closeMonthPicker();
+          renderAll();
+        });
+        document.getElementById('btn-picker-close')?.addEventListener('click', closeMonthPicker);
+        document.getElementById('month-picker-grid')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action="pick-month"]');
+          if (!btn) return;
+          state.currentYear = Number(btn.dataset.year);
+          state.currentMonth = Number(btn.dataset.month);
+          closeMonthPicker();
+          renderAll();
+        });
 
-      function closeMonthPicker() {
-        if (!monthPickerPopover || !monthPickerBtn) return;
-        monthPickerPopover.classList.add('hidden');
-        monthPickerBtn.setAttribute('aria-expanded', 'false');
+        // 支払い予定グラフ開閉
+        document.getElementById('btn-toggle-payment-forecast')?.addEventListener('click', (e) => {
+          state.forecastOpen = !state.forecastOpen;
+          const panel = document.getElementById('payment-forecast-panel');
+          const chev = document.getElementById('forecast-chevron');
+          e.currentTarget.setAttribute('aria-expanded', String(state.forecastOpen));
+          if (panel) panel.classList.toggle('hidden', !state.forecastOpen);
+          if (chev) chev.textContent = state.forecastOpen ? '▲' : '▼';
+        });
+        document.getElementById('payment-forecast-bars')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action="jump-month"]');
+          if (!btn) return;
+          state.currentYear = Number(btn.dataset.year);
+          state.currentMonth = Number(btn.dataset.month);
+          renderAll();
+        });
+
+        // 表示モード切替タブ
+        const tabCal = document.getElementById('tab-calendar');
+        const tabList = document.getElementById('tab-list');
+        const viewCal = document.getElementById('view-calendar-container');
+        const viewList = document.getElementById('view-list-container');
+
+        tabCal?.addEventListener('click', () => {
+          state.viewMode = 'calendar';
+          tabCal.setAttribute('aria-selected', 'true');
+          tabList?.setAttribute('aria-selected', 'false');
+          viewCal?.classList.remove('hidden');
+          viewList?.classList.add('hidden');
+        });
+        tabList?.addEventListener('click', () => {
+          state.viewMode = 'list';
+          tabList.setAttribute('aria-selected', 'true');
+          tabCal?.setAttribute('aria-selected', 'false');
+          viewList?.classList.remove('hidden');
+          viewCal?.classList.add('hidden');
+        });
+
+        // フィルター
+        document.getElementById('filter-shop')?.addEventListener('change', (e) => {
+          state.filterShop = e.target.value;
+          renderAll();
+        });
+        document.getElementById('filter-status')?.addEventListener('change', (e) => {
+          state.filterStatus = e.target.value;
+          renderAll();
+        });
+        document.getElementById('filter-hide-completed')?.addEventListener('change', (e) => {
+          state.hideCompleted = e.target.checked;
+          renderAll();
+        });
+        const kwInput = document.getElementById('filter-keyword');
+        const kwClear = document.getElementById('btn-clear-keyword');
+        kwInput?.addEventListener('input', (e) => {
+          state.keyword = e.target.value;
+          if (kwClear) kwClear.classList.toggle('hidden', !state.keyword);
+          renderAll();
+        });
+        kwClear?.addEventListener('click', () => {
+          state.keyword = '';
+          if (kwInput) kwInput.value = '';
+          kwClear.classList.add('hidden');
+          renderAll();
+        });
+
+        // カレンダー・リスト・サイドバー・日別詳細の委譲クリックイベント
+        document.addEventListener('click', async (e) => {
+          const picker = document.getElementById('month-picker-popover');
+          const pickerBtn = document.getElementById('btn-open-month-picker');
+          if (picker && !picker.classList.contains('hidden') && !picker.contains(e.target) && !pickerBtn?.contains(e.target)) {
+            closeMonthPicker();
+          }
+
+          const actionEl = e.target.closest('[data-action]');
+          if (!actionEl) return;
+
+          const action = actionEl.dataset.action;
+          const id = actionEl.dataset.id;
+
+          if (action === 'edit-item' && id) {
+            const item = state.items.find((it) => it.id === id);
+            if (item) {
+              closeDayDetailModal();
+              openItemModal(item);
+            }
+          } else if (action === 'add-on-date') {
+            openItemModal(null, actionEl.dataset.date || '');
+          } else if (action === 'open-day-detail') {
+            openDayDetailModal(actionEl.dataset.date || '');
+          } else if (action === 'toggle-complete' && id) {
+            await toggleCompleteItem(id);
+          } else if (action === 'confirm-date' && id) {
+            const wrapper = actionEl.parentElement;
+            const dateInput = wrapper?.querySelector('input[type="date"]');
+            const chosen = dateInput?.value;
+            if (!chosen) {
+              showToast('確定日を選択してください', 'warning');
+              return;
+            }
+            const idx = state.items.findIndex((it) => it.id === id);
+            if (idx !== -1) {
+              state.items[idx].confirmedDate = chosen;
+              state.items[idx].expectedMonth = chosen.slice(0, 7);
+              state.items[idx].updatedAt = new Date().toISOString();
+              renderAll();
+              showToast(`発送日を ${chosen.replace(/-/g, '/')} に確定しました`, 'success');
+              await persistAllChanges();
+            }
+          }
+        });
+
+        // 登録・編集モーダル内イベント
+        document.getElementById('btn-close-modal')?.addEventListener('click', closeItemModal);
+        document.getElementById('btn-cancel-modal')?.addEventListener('click', closeItemModal);
+        document.getElementById('item-form')?.addEventListener('submit', handleFormSubmit);
+        document.getElementById('field-shop-select')?.addEventListener('change', (e) => {
+          document.getElementById('field-shop-custom-wrap')?.classList.toggle('hidden', e.target.value !== 'その他');
+        });
+        document.getElementById('btn-clear-confirmed-date')?.addEventListener('click', () => {
+          const el = document.getElementById('field-confirmed-date');
+          if (el) el.value = '';
+        });
+        document.getElementById('field-price')?.addEventListener('input', updateSubtotalPreview);
+        document.getElementById('field-quantity')?.addEventListener('input', updateSubtotalPreview);
+        document.getElementById('field-order-url')?.addEventListener('input', updateFieldUrlPreview);
+
+        document.getElementById('btn-delay-one-month')?.addEventListener('click', handleDelayOneMonth);
+        document.getElementById('btn-duplicate-item')?.addEventListener('click', handleDuplicateItem);
+        document.getElementById('btn-add-google-cal')?.addEventListener('click', handleAddGoogleCalendar);
+
+        document.getElementById('btn-delete-trigger')?.addEventListener('click', () => {
+          document.getElementById('delete-confirm-box')?.classList.remove('hidden');
+        });
+        document.getElementById('btn-delete-cancel')?.addEventListener('click', () => {
+          document.getElementById('delete-confirm-box')?.classList.add('hidden');
+        });
+        document.getElementById('btn-delete-confirm')?.addEventListener('click', handleDeleteItem);
+
+        // 日別詳細モーダル閉じる・新規登録
+        document.getElementById('btn-close-day-modal')?.addEventListener('click', closeDayDetailModal);
+        document.getElementById('btn-day-modal-done')?.addEventListener('click', closeDayDetailModal);
+        document.getElementById('btn-day-add-new')?.addEventListener('click', () => {
+          const dateStr = state.selectedDayDate;
+          closeDayDetailModal();
+          openItemModal(null, dateStr);
+        });
+
+        // 設定モーダル内タブ・テーマ・JSON・ショップ管理
+        const tabGen = document.getElementById('btn-settings-tab-general');
+        const tabShops = document.getElementById('btn-settings-tab-shops');
+        const panelGen = document.getElementById('settings-panel-general');
+        const panelShops = document.getElementById('settings-panel-shops');
+
+        tabGen?.addEventListener('click', () => {
+          tabGen.setAttribute('aria-selected', 'true');
+          tabShops?.setAttribute('aria-selected', 'false');
+          panelGen?.classList.remove('hidden');
+          panelShops?.classList.add('hidden');
+        });
+        tabShops?.addEventListener('click', () => {
+          tabShops.setAttribute('aria-selected', 'true');
+          tabGen?.setAttribute('aria-selected', 'false');
+          panelShops?.classList.remove('hidden');
+          panelGen?.classList.add('hidden');
+        });
+
+        document.getElementById('btn-setting-theme-light')?.addEventListener('click', async () => {
+          document.documentElement.classList.remove('dark');
+          syncSettingsButtonsUI();
+          await saveUserPreferences({ theme: 'light' });
+        });
+        document.getElementById('btn-setting-theme-dark')?.addEventListener('click', async () => {
+          document.documentElement.classList.add('dark');
+          syncSettingsButtonsUI();
+          await saveUserPreferences({ theme: 'dark' });
+        });
+        document.getElementById('btn-setting-style-modern')?.addEventListener('click', async () => {
+          document.documentElement.classList.remove('classic');
+          syncSettingsButtonsUI();
+          await saveUserPreferences({ classic: false });
+        });
+        document.getElementById('btn-setting-style-classic')?.addEventListener('click', async () => {
+          document.documentElement.classList.add('classic');
+          syncSettingsButtonsUI();
+          await saveUserPreferences({ classic: true });
+        });
+
+        document.getElementById('btn-export-json')?.addEventListener('click', exportItemsToJson);
+        const fileInput = document.getElementById('input-import-file');
+        document.getElementById('btn-import-json')?.addEventListener('click', () => fileInput?.click());
+        fileInput?.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleJsonImportFile(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        // ショップ追加・並び替え・リセット
+        document.getElementById('btn-add-shop')?.addEventListener('click', async () => {
+          const input = document.getElementById('input-new-shop');
+          const name = input?.value.trim();
+          if (!name) return;
+          if (!state.shops.some((s) => s.name === name)) {
+            state.shops.unshift({ name, enabled: true });
+            renderSettingsShopList();
+            updateShopFilterOptions();
+            await saveUserPreferences({ shops: state.shops });
+            showToast(`「${name}」を追加しました`, 'success');
+          }
+          if (input) input.value = '';
+        });
+
+        document.getElementById('btn-reset-shops')?.addEventListener('click', async () => {
+          state.shops = DEFAULT_SHOPS.map((s) => ({ ...s }));
+          renderSettingsShopList();
+          updateShopFilterOptions();
+          await saveUserPreferences({ shops: state.shops });
+          showToast('通販サイトリストを初期状態に戻しました');
+        });
+
+        let dragSrcIndex = null;
+        const shopListEl = document.getElementById('settings-shop-list');
+        shopListEl?.addEventListener('dragstart', (e) => {
+          const row = e.target.closest('[data-shop-index]');
+          if (!row) return;
+          dragSrcIndex = Number(row.dataset.shopIndex);
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        shopListEl?.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+        });
+        shopListEl?.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          const row = e.target.closest('[data-shop-index]');
+          if (!row || dragSrcIndex === null) return;
+          const targetIdx = Number(row.dataset.shopIndex);
+          if (dragSrcIndex !== targetIdx) {
+            const [moved] = state.shops.splice(dragSrcIndex, 1);
+            state.shops.splice(targetIdx, 0, moved);
+            renderSettingsShopList();
+            updateShopFilterOptions();
+            await saveUserPreferences({ shops: state.shops });
+          }
+          dragSrcIndex = null;
+        });
+
+        shopListEl?.addEventListener('click', async (e) => {
+          const el = e.target.closest('[data-action]');
+          if (!el) return;
+          const idx = Number(el.dataset.shopIndex);
+          const act = el.dataset.action;
+          if (act === 'toggle-shop') {
+            state.shops[idx].enabled = el.checked;
+          } else if (act === 'top-shop' && idx > 0) {
+            const [moved] = state.shops.splice(idx, 1);
+            state.shops.unshift(moved);
+          } else if (act === 'delete-shop') {
+            state.shops.splice(idx, 1);
+          }
+          renderSettingsShopList();
+          updateShopFilterOptions();
+          await saveUserPreferences({ shops: state.shops });
+        });
       }
 
       function initHybridStorage() {
@@ -2682,1682 +3704,25 @@
         renderSettingsShopList();
         renderAll();
         updateSyncIndicator('local');
-      }
 
-      // =========================================================
-      // 7. サマリーバー＆6ヶ月支払い予定レンダリング
-      // =========================================================
-      function renderSummaryBar(filteredItems) {
-        const labelMonth = document.getElementById('label-current-month');
-        if (labelMonth) labelMonth.textContent = formatYearMonthJP(state.currentMonth);
-        const undecidedLabel = document.getElementById('undecided-month-label');
-        if (undecidedLabel) {
-          undecidedLabel.textContent = formatYearMonthJP(state.currentMonth);
-        }
-
-        const monthItems = filteredItems.filter((item) => getEffectiveMonth(item) === state.currentMonth);
-        let totalCount = 0;
-        let totalPrice = 0;
-        let unpaidPrice = 0;
-
-        monthItems.forEach((item) => {
-          const qty = getItemQuantity(item);
-          const sub = getItemSubtotal(item);
-          totalCount += qty;
-          totalPrice += sub;
-          if (item.payment !== '前払い済') {
-            unpaidPrice += sub;
-          }
-        });
-
-        const countEl = document.getElementById('summary-count');
-        const totalEl = document.getElementById('summary-total-price');
-        const unpaidEl = document.getElementById('summary-unpaid-price');
-        if (countEl) countEl.textContent = `${totalCount}点`;
-        if (totalEl) totalEl.textContent = formatCurrency(totalPrice);
-        if (unpaidEl) unpaidEl.textContent = formatCurrency(unpaidPrice);
-
-        renderPaymentForecastSummary();
-      }
-
-      function renderPaymentForecastSummary() {
-        let allCount = 0;
-        let allTotal = 0;
-        let allUnpaid = 0;
-
-        state.items.forEach((item) => {
-          const qty = getItemQuantity(item);
-          const sub = getItemSubtotal(item);
-          allCount += qty;
-          allTotal += sub;
-          if (item.payment !== '前払い済' && item.status !== '受取完了') {
-            allUnpaid += sub;
-          }
-        });
-
-        const btnAllUnpaidEl = document.getElementById('summary-all-unpaid-price');
-        const panelAllCountEl = document.getElementById('forecast-all-count');
-        const panelAllTotalEl = document.getElementById('forecast-all-total');
-        const panelAllUnpaidEl = document.getElementById('forecast-all-unpaid');
-        const barsContainer = document.getElementById('payment-forecast-bars');
-
-        if (btnAllUnpaidEl) btnAllUnpaidEl.textContent = formatCurrency(allUnpaid);
-        if (panelAllCountEl) panelAllCountEl.textContent = `${allCount}点`;
-        if (panelAllTotalEl) panelAllTotalEl.textContent = formatCurrency(allTotal);
-        if (panelAllUnpaidEl) panelAllUnpaidEl.textContent = formatCurrency(allUnpaid);
-        if (!barsContainer) return;
-
-        const months = [];
-        for (let i = 0; i < 6; i++) {
-          const ym = shiftYearMonth(state.currentMonth, i);
-          let mTotal = 0;
-          let mUnpaid = 0;
-          let mQty = 0;
-          state.items.forEach((item) => {
-            if (getEffectiveMonth(item) === ym) {
-              const qty = getItemQuantity(item);
-              const sub = getItemSubtotal(item);
-              mQty += qty;
-              mTotal += sub;
-              if (item.payment !== '前払い済') {
-                mUnpaid += sub;
-              }
+        if (isDriveLinkedBefore()) {
+          let attempts = 0;
+          const waitGis = setInterval(async () => {
+            attempts += 1;
+            if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+              clearInterval(waitGis);
+              await trySilentGoogleDriveReconnect('pull');
+            } else if (attempts >= 20) {
+              clearInterval(waitGis);
             }
-          });
-          months.push({ ym, total: mTotal, unpaid: mUnpaid, qty: mQty });
-        }
-
-        const maxTotal = Math.max(1, ...months.map((m) => m.total));
-
-        let html = '';
-        months.forEach((m) => {
-          const totalPct = Math.round((m.total / maxTotal) * 100);
-          const unpaidPct = Math.round((m.unpaid / maxTotal) * 100);
-          const isCurrent = m.ym === state.currentMonth;
-          html += `
-            <button
-              type="button"
-              data-pick-forecast-month="${m.ym}"
-              class="text-left p-2.5 rounded-lg border transition ${
-                isCurrent
-                  ? 'bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400/80 dark:border-indigo-700'
-                  : 'bg-white/85 dark:bg-stone-900/70 border-stone-200 dark:border-stone-700/80 hover:border-indigo-300 dark:hover:border-indigo-600'
-              }"
-            >
-              <div class="flex items-center justify-between text-xs font-bold text-stone-800 dark:text-stone-100 tabular-nums">
-                <span>${formatYearMonthJP(m.ym)}</span>
-                <span class="text-[11px] font-medium text-stone-500 dark:text-stone-400">${m.qty}点</span>
-              </div>
-              <div class="mt-1.5 h-2 w-full rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden relative">
-                <div class="h-full bg-indigo-400/50 dark:bg-indigo-500/40 rounded-full" style="width: ${totalPct}%"></div>
-                <div class="h-full bg-amber-500 dark:bg-amber-400 rounded-full absolute top-0 left-0" style="width: ${unpaidPct}%"></div>
-              </div>
-              <div class="mt-1.5 space-y-0.5 text-[11px] tabular-nums">
-                <div class="flex justify-between text-stone-600 dark:text-stone-300">
-                  <span>総額</span>
-                  <span class="font-bold text-stone-900 dark:text-white">${formatCurrency(m.total)}</span>
-                </div>
-                <div class="flex justify-between text-amber-800 dark:text-amber-300">
-                  <span>未払</span>
-                  <span class="font-bold">${formatCurrency(m.unpaid)}</span>
-                </div>
-              </div>
-            </button>
-          `;
-        });
-        barsContainer.innerHTML = html;
-      }
-
-      // =========================================================
-      // 8. カレンダー表示レンダリング
-      // =========================================================
-      function renderCalendar(filteredItems) {
-        const grid = document.getElementById('calendar-grid');
-        if (!grid) return;
-        const [yearStr, monthStr] = state.currentMonth.split('-');
-        const year = parseInt(yearStr, 10);
-        const monthIndex = parseInt(monthStr, 10) - 1;
-
-        const firstDayOfWeek = new Date(year, monthIndex, 1).getDay();
-        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-        const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
-
-        const itemsByDate = {};
-        filteredItems.forEach((item) => {
-          if (item.confirmedDate && item.confirmedDate.startsWith(state.currentMonth)) {
-            if (!itemsByDate[item.confirmedDate]) {
-              itemsByDate[item.confirmedDate] = [];
-            }
-            itemsByDate[item.confirmedDate].push(item);
-          }
-        });
-
-        let html = '';
-        const MAX_VISIBLE_BADGES = 3;
-
-        for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
-          const dayNum = cellIdx - firstDayOfWeek + 1;
-          const isCurrentMonth = dayNum >= 1 && dayNum <= daysInMonth;
-          const dayOfWeek = cellIdx % 7;
-
-          if (!isCurrentMonth) {
-            html += `<div class="min-h-[96px] sm:min-h-[126px] bg-[#EFECE4]/60 dark:bg-stone-950/60 p-1 sm:p-2"></div>`;
-            continue;
-          }
-
-          const dateStr = `${yearStr}-${monthStr}-${String(dayNum).padStart(2, '0')}`;
-          const isToday = dateStr === todayInfo.ymd;
-          const dayItems = itemsByDate[dateStr] || [];
-
-          const dayNumColor =
-            dayOfWeek === 0
-              ? 'text-[#B83A2D] dark:text-rose-400'
-              : dayOfWeek === 6
-              ? 'text-[#243B55] dark:text-sky-400'
-              : 'text-stone-700 dark:text-stone-300';
-
-          const dayBadgeClass = isToday
-            ? 'bg-[#B83A2D] text-[#FCFBF8] font-bold shadow-2xs'
-            : `${dayNumColor} font-semibold hover:bg-stone-200/70 dark:hover:bg-stone-800`;
-
-          const visibleItems = dayItems.slice(0, MAX_VISIBLE_BADGES);
-          const overflowCount = dayItems.length - MAX_VISIBLE_BADGES;
-
-          let badgesHtml = '';
-          visibleItems.forEach((item) => {
-            const shopStyle = getShopStyle(item.shop);
-            const isCompleted = item.status === '受取完了';
-            const isDelayed = item.status === '発売延期';
-            const qty = getItemQuantity(item);
-            const completedClass = isCompleted ? 'opacity-55 line-through decoration-stone-400 dark:decoration-stone-500' : '';
-            const delayTag = isDelayed
-              ? `<span class="shrink-0 px-1 rounded bg-orange-600 text-white text-[9px] font-bold leading-tight">延期</span>`
-              : '';
-            const qtyTag = qty > 1
-              ? `<span class="shrink-0 px-1 rounded bg-stone-800/80 dark:bg-white/20 text-white text-[9px] font-bold leading-tight tabular-nums">×${qty}</span>`
-              : '';
-
-            badgesHtml += `
-              <button
-                type="button"
-                data-action="edit-item"
-                data-id="${escapeHtml(item.id)}"
-                title="【${escapeHtml(item.shop)}】${escapeHtml(item.name)}${qty > 1 ? ` ×${qty}` : ''}（${escapeHtml(item.status)}）"
-                class="w-full text-left px-1 sm:px-1.5 py-1 rounded-xs text-[10px] sm:text-[11px] leading-snug flex items-center gap-1 shadow-2xs transition hover:brightness-95 dark:hover:brightness-110 active:scale-[0.99] ${shopStyle.badge} ${completedClass}"
-              >
-                ${delayTag}
-                <span class="truncate font-medium flex-1 min-w-0">${escapeHtml(item.name)}</span>
-                ${qtyTag}
-              </button>
-            `;
-          });
-
-          if (overflowCount > 0) {
-            badgesHtml += `
-              <button
-                type="button"
-                data-action="open-day-detail"
-                data-date="${dateStr}"
-                class="w-full text-center py-0.5 px-1 rounded-xs text-[10px] sm:text-[11px] font-mincho font-bold text-[#1E344D] dark:text-amber-200 bg-[#E8EEF3] dark:bg-stone-800 hover:bg-[#DCE5EE] dark:hover:bg-stone-700 border border-[#C2D0DE] dark:border-stone-700 transition"
-              >
-                他${overflowCount}件
-              </button>
-            `;
-          }
-
-          html += `
-            <div
-              data-action="cell-tap"
-              data-date="${dateStr}"
-              data-has-items="${dayItems.length > 0 ? '1' : '0'}"
-              class="min-h-[96px] sm:min-h-[132px] p-1 sm:p-2 flex flex-col gap-1 bg-[#FAF7F0] dark:bg-[#1A1816] hover:bg-[#F3EFE4] dark:hover:bg-stone-800/40 transition group relative"
-            >
-              <div class="flex items-center justify-between">
-                <span class="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-xs font-mincho text-[11px] sm:text-xs tabular-nums ${dayBadgeClass}">
-                  ${dayNum}
-                </span>
-                <button
-                  type="button"
-                  data-action="quick-add-date"
-                  data-date="${dateStr}"
-                  title="${formatDateJP(dateStr)}に新規登録"
-                  class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded-xs text-stone-400 hover:text-[#1E344D] dark:hover:text-amber-300 hover:bg-stone-200/70 dark:hover:bg-stone-800 flex items-center justify-center text-xs font-bold transition"
-                >
-                  ＋
-                </button>
-              </div>
-              <div class="flex-1 flex flex-col gap-1 mt-0.5 min-w-0">
-                ${badgesHtml}
-              </div>
-            </div>
-          `;
-        }
-
-        grid.innerHTML = html;
-      }
-
-      // =========================================================
-      // 9. 月別リスト表示レンダリング（PCテーブル＋スマホカード両対応）
-      // =========================================================
-      function renderMonthlyList(filteredItems) {
-        const container = document.getElementById('view-list-container');
-        if (!container) return;
-
-        if (filteredItems.length === 0) {
-          container.innerHTML = `
-            <div class="bg-[#FCFBF8] dark:bg-[#1C1A17] rounded-xl border border-stone-200 dark:border-stone-800 p-8 sm:p-12 text-center space-y-3">
-              <p class="text-stone-500 dark:text-stone-400 font-medium text-sm">条件に一致する予約・到着予定アイテムがありません。</p>
-              <button
-                type="button"
-                id="btn-empty-add"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold text-[#FCFBF8] bg-[#243B55] hover:bg-[#1B2D42] dark:bg-[#3A5A78] dark:hover:bg-[#486D90] transition"
-              >
-                ＋ 新規登録する
-              </button>
-            </div>
-          `;
-          const emptyBtn = document.getElementById('btn-empty-add');
-          if (emptyBtn) emptyBtn.addEventListener('click', () => openItemModal());
-          return;
-        }
-
-        const groups = {};
-        filteredItems.forEach((item) => {
-          const ym = getEffectiveMonth(item);
-          if (!groups[ym]) groups[ym] = [];
-          groups[ym].push(item);
-        });
-
-        const sortedMonths = Object.keys(groups).sort();
-
-        let html = '';
-        sortedMonths.forEach((ym) => {
-          const monthItems = groups[ym].slice().sort((a, b) => {
-            if (a.confirmedDate && b.confirmedDate) return a.confirmedDate.localeCompare(b.confirmedDate);
-            if (a.confirmedDate) return -1;
-            if (b.confirmedDate) return 1;
-            return a.name.localeCompare(b.name, 'ja');
-          });
-
-          const isSelectedMonth = ym === state.currentMonth;
-          let monthTotal = 0;
-          let monthUnpaid = 0;
-          let monthQty = 0;
-          monthItems.forEach((it) => {
-            const qty = getItemQuantity(it);
-            const sub = getItemSubtotal(it);
-            monthQty += qty;
-            monthTotal += sub;
-            if (it.payment !== '前払い済') monthUnpaid += sub;
-          });
-
-          const highlightRing = isSelectedMonth
-            ? 'border-[#243B55]/50 dark:border-amber-500/40 ring-2 ring-[#243B55]/10 dark:ring-amber-500/15'
-            : 'border-stone-200/90 dark:border-stone-800';
-
-          let rowsHtml = '';
-          let mobileCardsHtml = '';
-
-          monthItems.forEach((item) => {
-            const shopStyle = getShopStyle(item.shop);
-            const isCompleted = item.status === '受取完了';
-            const qty = getItemQuantity(item);
-            const subtotal = getItemSubtotal(item);
-            const safeUrl = sanitizeHttpUrl(item.orderUrl || '');
-            const rowFadeClass = isCompleted
-              ? 'opacity-60 bg-stone-100/60 dark:bg-stone-900/50'
-              : 'bg-[#FCFBF8] dark:bg-[#1C1A17] hover:bg-[#F5F2EA] dark:hover:bg-stone-800/60';
-
-            const dateDisplay = item.confirmedDate
-              ? `<span class="font-bold text-stone-900 dark:text-stone-50 tabular-nums">${Number(item.confirmedDate.split('-')[1])}月${Number(item.confirmedDate.split('-')[2])}日</span>
-                 <span class="block text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">到着日確定</span>`
-              : `<span class="font-medium text-stone-400 dark:text-stone-500">日付未定</span>
-                 <span class="block text-[11px] text-stone-400 dark:text-stone-500">${formatYearMonthJP(ym)}予定</span>`;
-
-            const mobileDateText = item.confirmedDate
-              ? `${Number(item.confirmedDate.split('-')[1])}月${Number(item.confirmedDate.split('-')[2])}日（確定）`
-              : `${formatYearMonthJP(ym)}予定（日付未定）`;
-
-            const quickCompleteBtnHtml = `
-              <button
-                type="button"
-                data-action="toggle-complete"
-                data-id="${escapeHtml(item.id)}"
-                title="${isCompleted ? '受取完了を解除する' : 'ワンクリックで受取完了にする'}"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold border transition shrink-0 ${
-                  isCompleted
-                    ? 'bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700'
-                    : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:border-emerald-400'
-                }"
-              >
-                <span>${isCompleted ? '✓ 受取済' : '○ 受取完了'}</span>
-              </button>
-            `;
-
-            const urlBadgeHtml = safeUrl
-              ? `<a
-                  href="${escapeHtml(safeUrl)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-stop-edit="true"
-                  class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition shrink-0"
-                  title="注文・商品ページを別タブで開く"
-                >
-                  <span>注文URL ↗</span>
-                </a>`
-              : '';
-
-            rowsHtml += `
-              <tr
-                data-action="edit-item"
-                data-id="${escapeHtml(item.id)}"
-                class="border-t border-stone-200/70 dark:border-stone-800 cursor-pointer transition ${rowFadeClass}"
-              >
-                <td class="py-3.5 px-4 whitespace-nowrap text-sm align-middle">
-                  ${dateDisplay}
-                </td>
-                <td class="py-3.5 px-4 whitespace-nowrap align-middle">
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold ${shopStyle.badge}">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${shopStyle.dot}"></span>
-                    <span class="truncate">${escapeHtml(item.shop)}</span>
-                  </span>
-                </td>
-                <td class="py-3.5 px-4 min-w-0 align-middle">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <div
-                      title="${escapeHtml(item.name)}"
-                      class="font-bold text-sm text-stone-900 dark:text-stone-50 truncate ${isCompleted ? 'line-through decoration-stone-400 dark:decoration-stone-500' : ''}"
-                    >
-                      ${escapeHtml(item.name)}
-                    </div>
-                    ${qty > 1 ? `<span class="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-200 tabular-nums">×${qty}</span>` : ''}
-                    ${urlBadgeHtml}
-                  </div>
-                  ${
-                    item.maker
-                      ? `<div title="${escapeHtml(item.maker)}" class="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">${escapeHtml(item.maker)}</div>`
-                      : ''
-                  }
-                  ${
-                    item.memo
-                      ? `<div title="${escapeHtml(item.memo)}" class="text-xs text-stone-400 dark:text-stone-500 mt-0.5 truncate">${escapeHtml(item.memo)}</div>`
-                      : ''
-                  }
-                </td>
-                <td class="py-3.5 px-4 whitespace-nowrap align-middle">
-                  <div class="flex flex-col items-start gap-1">
-                    ${getStatusBadgeHtml(item.status)}
-                    ${quickCompleteBtnHtml}
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 whitespace-nowrap align-middle">
-                  ${getPaymentBadgeHtml(item.payment)}
-                </td>
-                <td class="py-3.5 px-4 whitespace-nowrap text-right font-bold text-sm text-stone-900 dark:text-stone-50 tabular-nums align-middle">
-                  <div>${subtotal ? formatCurrency(subtotal) : '-'}</div>
-                  ${qty > 1 && item.price ? `<div class="text-[11px] font-normal text-stone-500 dark:text-stone-400">単価 ${formatCurrency(item.price)}</div>` : ''}
-                </td>
-              </tr>
-            `;
-
-            mobileCardsHtml += `
-              <div
-                data-action="edit-item"
-                data-id="${escapeHtml(item.id)}"
-                class="p-3.5 border-t border-stone-200/80 dark:border-stone-800 cursor-pointer active:bg-stone-100/80 dark:active:bg-stone-800/80 transition space-y-2 ${rowFadeClass}"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold ${item.confirmedDate ? 'text-emerald-700 dark:text-emerald-400' : 'text-stone-400 dark:text-stone-500'} tabular-nums">
-                    ${mobileDateText}
-                  </span>
-                  <div class="flex items-center gap-1.5">
-                    ${getStatusBadgeHtml(item.status)}
-                    ${quickCompleteBtnHtml}
-                  </div>
-                </div>
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${shopStyle.badge}">
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0 ${shopStyle.dot}"></span>
-                    <span>${escapeHtml(item.shop)}</span>
-                  </span>
-                  ${urlBadgeHtml}
-                </div>
-                <div>
-                  <div class="font-bold text-sm text-stone-900 dark:text-stone-50 leading-snug ${isCompleted ? 'line-through decoration-stone-400 dark:decoration-stone-500' : ''}">
-                    ${escapeHtml(item.name)}${qty > 1 ? ` <span class="text-xs text-indigo-600 dark:text-indigo-300 font-extrabold">（×${qty}）</span>` : ''}
-                  </div>
-                  ${item.maker ? `<div class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">${escapeHtml(item.maker)}</div>` : ''}
-                  ${item.memo ? `<div class="text-[11px] text-stone-400 dark:text-stone-500 mt-0.5 line-clamp-1">${escapeHtml(item.memo)}</div>` : ''}
-                </div>
-                <div class="flex items-center justify-between pt-1.5 border-t border-stone-200/60 dark:border-stone-800/80">
-                  ${getPaymentBadgeHtml(item.payment)}
-                  <span class="font-bold text-sm text-stone-900 dark:text-stone-50 tabular-nums">
-                    ${subtotal ? formatCurrency(subtotal) : '-'}
-                  </span>
-                </div>
-              </div>
-            `;
-          });
-
-          html += `
-            <div class="washi-frame bg-[#FAF7F0] dark:bg-[#1A1816] rounded-md border overflow-hidden ${highlightRing}">
-              <div class="px-4 sm:px-5 py-3 sm:py-3.5 bg-[#F2EFE6] dark:bg-stone-800/80 border-b border-stone-300/80 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 sm:gap-2.5">
-                  <span class="w-2 h-2 rotate-45 bg-[#B83A2D] dark:bg-amber-400"></span>
-                  <h3 class="font-mincho text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-50 tabular-nums tracking-wider">${formatYearMonthJP(ym)}</h3>
-                  ${
-                    isSelectedMonth
-                      ? `<span class="px-2 py-0.5 rounded-xs text-[10px] sm:text-[11px] font-mincho font-bold bg-[#1E344D] dark:bg-amber-900/60 text-[#FAF7F0] dark:text-amber-200">選択中</span>`
-                      : ''
-                  }
-                  <span class="text-xs font-semibold text-stone-600 dark:text-stone-300 bg-[#FAF7F0] dark:bg-stone-800 px-2 py-0.5 rounded-xs border border-stone-300/80 dark:border-stone-700 tabular-nums">
-                    ${monthQty}点
-                  </span>
-                </div>
-                <div class="text-xs sm:text-sm text-stone-600 dark:text-stone-400 tabular-nums">
-                  合計：<span class="font-bold text-stone-900 dark:text-stone-50">${formatCurrency(monthTotal)}</span>
-                  <span class="text-stone-400 dark:text-stone-600 mx-1">/</span>
-                  未払：<span class="font-bold text-amber-800 dark:text-amber-400">${formatCurrency(monthUnpaid)}</span>
-                </div>
-              </div>
-
-              <!-- スマホ用カードリスト -->
-              <div class="md:hidden">
-                ${mobileCardsHtml}
-              </div>
-
-              <!-- PC・タブレット用テーブル -->
-              <div class="hidden md:block overflow-x-auto">
-                <table class="w-full min-w-[820px] table-fixed text-left border-collapse">
-                  <colgroup>
-                    <col class="w-[108px]" />
-                    <col class="w-[196px]" />
-                    <col />
-                    <col class="w-[126px]" />
-                    <col class="w-[136px]" />
-                    <col class="w-[116px]" />
-                  </colgroup>
-                  <thead>
-                    <tr class="bg-[#F8F6F0] dark:bg-stone-800/40 text-[11px] font-bold text-stone-500 dark:text-stone-400 tracking-wider">
-                      <th class="py-2.5 px-4">到着予定日</th>
-                      <th class="py-2.5 px-4">購入ショップ</th>
-                      <th class="py-2.5 px-4">商品名 / メーカー</th>
-                      <th class="py-2.5 px-4">ステータス</th>
-                      <th class="py-2.5 px-4">支払い</th>
-                      <th class="py-2.5 px-4 text-right">金額（税込）</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${rowsHtml}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        });
-
-        container.innerHTML = html;
-      }
-
-      // =========================================================
-      // 10. 右サイドパネル：「日付未定の月間予定」レンダリング
-      // =========================================================
-      function renderUndecidedSidebar(filteredItems) {
-        const listEl = document.getElementById('undecided-list');
-        const countBadge = document.getElementById('undecided-count-badge');
-        if (!listEl || !countBadge) return;
-
-        const undecidedItems = filteredItems.filter(
-          (item) => item.expectedMonth === state.currentMonth && !item.confirmedDate
-        );
-
-        countBadge.textContent = `${undecidedItems.length}件`;
-
-        if (undecidedItems.length === 0) {
-          listEl.innerHTML = `
-            <div class="py-8 px-4 text-center space-y-1.5">
-              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                ${formatYearMonthJP(state.currentMonth)}の日付未定アイテムはありません
-              </p>
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">
-                すべての予定日が確定済みか、登録がありません
-              </p>
-            </div>
-          `;
-          return;
-        }
-
-        const [yStr, mStr] = state.currentMonth.split('-');
-        const minDate = `${yStr}-${mStr}-01`;
-        const lastDay = new Date(parseInt(yStr, 10), parseInt(mStr, 10), 0).getDate();
-        const maxDate = `${yStr}-${mStr}-${String(lastDay).padStart(2, '0')}`;
-
-        let html = '';
-        undecidedItems.forEach((item) => {
-          const shopStyle = getShopStyle(item.shop);
-          const isCompleted = item.status === '受取完了';
-          const isDelayed = item.status === '発売延期';
-          const qty = getItemQuantity(item);
-          const subtotal = getItemSubtotal(item);
-          const safeUrl = sanitizeHttpUrl(item.orderUrl || '');
-          const cardClass = isCompleted
-            ? 'opacity-60 bg-stone-100/70 dark:bg-stone-800/40 border-stone-200 dark:border-stone-800'
-            : isDelayed
-            ? 'bg-orange-50/50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-800/70 hover:border-orange-300 dark:hover:border-orange-700'
-            : 'bg-white dark:bg-stone-800/60 border-stone-200/90 dark:border-stone-700/80 hover:border-[#243B55]/50 dark:hover:border-amber-500/50';
-
-          html += `
-            <div class="rounded-lg border p-3 transition shadow-2xs space-y-2.5 ${cardClass}">
-              <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${shopStyle.badge}">
-                  <span class="w-1.5 h-1.5 rounded-full ${shopStyle.dot}"></span>
-                  ${escapeHtml(item.shop)}
-                </span>
-                <div class="flex items-center gap-1">
-                  ${getStatusBadgeHtml(item.status)}
-                  <button
-                    type="button"
-                    data-action="toggle-complete"
-                    data-id="${escapeHtml(item.id)}"
-                    title="${isCompleted ? '受取完了を解除' : '受取完了にする'}"
-                    class="w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center border transition ${
-                      isCompleted
-                        ? 'bg-emerald-600 text-white border-emerald-700'
-                        : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-200 border-stone-300 dark:border-stone-600 hover:bg-emerald-50 hover:border-emerald-400'
-                    }"
-                  >
-                    ✓
-                  </button>
-                </div>
-              </div>
-
-              <div
-                data-action="edit-item"
-                data-id="${escapeHtml(item.id)}"
-                class="cursor-pointer group"
-              >
-                <h3 class="text-sm font-bold text-stone-900 dark:text-stone-50 group-hover:text-[#243B55] dark:group-hover:text-amber-300 leading-snug transition ${isCompleted ? 'line-through decoration-stone-400 dark:decoration-stone-500' : ''}">
-                  ${escapeHtml(item.name)}${qty > 1 ? ` <span class="text-xs text-indigo-600 dark:text-indigo-300 font-extrabold">×${qty}</span>` : ''}
-                </h3>
-                ${
-                  item.maker
-                    ? `<p class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5 truncate">${escapeHtml(item.maker)}</p>`
-                    : ''
-                }
-              </div>
-
-              <div class="flex items-center justify-between text-xs pt-1 border-t border-stone-100 dark:border-stone-700/70 gap-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  ${getPaymentBadgeHtml(item.payment)}
-                  ${
-                    safeUrl
-                      ? `<a
-                          href="${escapeHtml(safeUrl)}"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-stop-edit="true"
-                          class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:underline"
-                        >URL ↗</a>`
-                      : ''
-                  }
-                </div>
-                <span class="font-bold text-stone-800 dark:text-stone-200 tabular-nums shrink-0">
-                  ${subtotal ? formatCurrency(subtotal) : '価格未設定'}
-                </span>
-              </div>
-
-              <div class="pt-1.5 border-t border-stone-100 dark:border-stone-700/70 flex items-center gap-1.5">
-                <label class="text-[11px] font-semibold text-stone-500 dark:text-stone-400 shrink-0">確定日:</label>
-                <input
-                  type="date"
-                  data-action="inline-set-date"
-                  data-id="${escapeHtml(item.id)}"
-                  min="${minDate}"
-                  max="${maxDate}"
-                  aria-label="${escapeHtml(item.name)}の確定発送日を入力"
-                  class="flex-1 min-w-0 rounded-md border border-stone-300/80 dark:border-stone-700 bg-[#F7F4ED] dark:bg-stone-900 hover:bg-white dark:hover:bg-stone-800 focus:bg-white dark:focus:bg-stone-800 px-2 py-1 text-xs text-stone-700 dark:text-stone-200 dark:[color-scheme:dark] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#243B55]/30 focus:border-[#243B55]"
-                />
-                <button
-                  type="button"
-                  data-action="edit-item"
-                  data-id="${escapeHtml(item.id)}"
-                  class="px-2 py-1 rounded-md text-[11px] font-semibold text-stone-600 dark:text-stone-300 bg-[#EFECE4] dark:bg-stone-700 hover:bg-stone-200/80 dark:hover:bg-stone-600 transition shrink-0"
-                  title="詳細編集"
-                >
-                  編集
-                </button>
-              </div>
-            </div>
-          `;
-        });
-
-        listEl.innerHTML = html;
-      }
-
-      // =========================================================
-      // 11. 全体再描画オーケストレーター
-      // =========================================================
-      function renderArrivalHero() {
-        const nameEl = document.getElementById('arrival-hero-item');
-        const dateEl = document.getElementById('arrival-hero-date');
-        if (!nameEl || !dateEl) return;
-        const nextItem = state.items
-          .filter((item) => item.confirmedDate && item.confirmedDate >= todayInfo.ymd && item.status !== '受取完了')
-          .sort((a, b) => a.confirmedDate.localeCompare(b.confirmedDate))[0];
-        if (!nextItem) {
-          const waiting = state.items.filter((item) => item.status !== '受取完了' && !item.confirmedDate);
-          nameEl.textContent = waiting.length ? '日程のお知らせを待っています' : '新しい予約を登録して、たのしみを増やしましょう';
-          dateEl.textContent = waiting.length ? '日付未定のお品が ' + waiting.length + ' 点あります' : 'カレンダーに到着予定が表示されます';
-          return;
-        }
-        const qty = getItemQuantity(nextItem);
-        nameEl.textContent = nextItem.name + (qty > 1 ? ` ×${qty}` : '');
-        dateEl.textContent = formatDateJP(nextItem.confirmedDate) + (nextItem.shop ? ' ・ ' + nextItem.shop : '');
-      }
-
-      function renderAll() {
-        renderArrivalHero();
-        updateShopFilterOptions();
-        const filteredItems = getFilteredItems();
-
-        renderSummaryBar(filteredItems);
-        renderUndecidedSidebar(filteredItems);
-
-        const calContainer = document.getElementById('view-calendar-container');
-        const listContainer = document.getElementById('view-list-container');
-        const tabCal = document.getElementById('tab-calendar');
-        const tabList = document.getElementById('tab-list');
-
-        if (!calContainer || !listContainer || !tabCal || !tabList) return;
-
-        if (state.viewMode === 'calendar') {
-          calContainer.classList.remove('hidden');
-          listContainer.classList.add('hidden');
-
-          tabCal.className = 'inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xs text-xs sm:text-sm font-mincho font-bold bg-[#FAF7F0] dark:bg-stone-700 text-[#1E344D] dark:text-amber-200 shadow-2xs transition';
-          tabCal.setAttribute('aria-selected', 'true');
-          tabList.className = 'inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xs text-xs sm:text-sm font-mincho font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition';
-          tabList.setAttribute('aria-selected', 'false');
-
-          renderCalendar(filteredItems);
-        } else {
-          calContainer.classList.add('hidden');
-          listContainer.classList.remove('hidden');
-
-          tabList.className = 'inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xs text-xs sm:text-sm font-mincho font-bold bg-[#FAF7F0] dark:bg-stone-700 text-[#1E344D] dark:text-amber-200 shadow-2xs transition';
-          tabList.setAttribute('aria-selected', 'true');
-          tabCal.className = 'inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xs text-xs sm:text-sm font-mincho font-medium text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white transition';
-          tabCal.setAttribute('aria-selected', 'false');
-
-          renderMonthlyList(filteredItems);
+          }, 300);
         }
       }
 
-      // =========================================================
-      // 12. 登録・編集モーダル制御
-      // =========================================================
-      function syncShopCustomVisibility() {
-        if (!shopSelectEl || !shopCustomWrapEl) return;
-        if (shopSelectEl.value === 'その他') {
-          shopCustomWrapEl.classList.remove('hidden');
-        } else {
-          shopCustomWrapEl.classList.add('hidden');
-        }
-      }
-
-      function updateModalSubtotalPreview() {
-        const priceEl = document.getElementById('field-price');
-        const qtyEl = document.getElementById('field-quantity');
-        const previewEl = document.getElementById('field-subtotal-preview');
-        if (!priceEl || !qtyEl || !previewEl) return;
-        const unit = Math.max(0, parseInt(priceEl.value, 10) || 0);
-        const qty = Math.max(1, Math.min(999, parseInt(qtyEl.value, 10) || 1));
-        previewEl.textContent = `小計：${formatCurrency(unit * qty)}`;
-      }
-
-      function updateModalUrlPreview() {
-        const urlEl = document.getElementById('field-order-url');
-        const btnEl = document.getElementById('btn-open-field-url');
-        if (!urlEl || !btnEl) return;
-        const safe = sanitizeHttpUrl(urlEl.value);
-        if (safe) {
-          btnEl.href = safe;
-          btnEl.classList.remove('hidden');
-        } else {
-          btnEl.href = '#';
-          btnEl.classList.add('hidden');
-        }
-      }
-
-      function openItemModal(item = null, presetDate = '') {
-        if (!itemModal || !itemForm) return;
-        document.getElementById('delete-confirm-box').classList.add('hidden');
-        document.getElementById('btn-delete-trigger').classList.remove('hidden');
-
-        if (item) {
-          document.getElementById('modal-title').textContent = 'アイテム情報の編集';
-          document.getElementById('modal-quick-actions').classList.remove('hidden');
-          document.getElementById('modal-delete-area').classList.remove('hidden');
-
-          document.getElementById('field-id').value = item.id;
-          document.getElementById('field-name').value = item.name || '';
-          document.getElementById('field-maker').value = item.maker || '';
-
-          syncItemModalShopOptions(item.shop);
-          const availableOptions = Array.from(shopSelectEl.options).map((o) => o.value);
-          if (item.shop && item.shop !== 'その他' && availableOptions.includes(item.shop)) {
-            shopSelectEl.value = item.shop;
-            shopCustomInputEl.value = '';
-          } else {
-            shopSelectEl.value = 'その他';
-            shopCustomInputEl.value = item.shop === 'その他' ? '' : item.shop || '';
-          }
-          syncShopCustomVisibility();
-
-          document.getElementById('field-expected-month').value = item.expectedMonth || state.currentMonth;
-          document.getElementById('field-confirmed-date').value = item.confirmedDate || '';
-          document.getElementById('field-status').value = item.status || '予約済み';
-          document.getElementById('field-payment').value = item.payment || '前払い済';
-          document.getElementById('field-price').value = item.price ? item.price : '';
-          document.getElementById('field-quantity').value = getItemQuantity(item);
-          document.getElementById('field-order-url').value = item.orderUrl || '';
-          document.getElementById('field-memo').value = item.memo || '';
-        } else {
-          document.getElementById('modal-title').textContent = '新規アイテム登録';
-          document.getElementById('modal-quick-actions').classList.add('hidden');
-          document.getElementById('modal-delete-area').classList.add('hidden');
-
-          itemForm.reset();
-          document.getElementById('field-id').value = '';
-          syncItemModalShopOptions();
-          const firstShop = getVisibleShopNames()[0] || 'その他';
-          shopSelectEl.value = firstShop;
-          shopCustomInputEl.value = '';
-          syncShopCustomVisibility();
-
-          if (presetDate) {
-            document.getElementById('field-confirmed-date').value = presetDate;
-            document.getElementById('field-expected-month').value = presetDate.slice(0, 7);
-          } else {
-            document.getElementById('field-expected-month').value = state.currentMonth;
-            document.getElementById('field-confirmed-date').value = '';
-          }
-          document.getElementById('field-status').value = '予約済み';
-          document.getElementById('field-payment').value = '前払い済';
-          document.getElementById('field-quantity').value = 1;
-          document.getElementById('field-order-url').value = '';
-        }
-
-        updateModalSubtotalPreview();
-        updateModalUrlPreview();
-        itemModal.classList.remove('hidden');
-        setTimeout(() => document.getElementById('field-name').focus(), 40);
-      }
-
-      function handleDuplicateItem() {
-        document.getElementById('field-id').value = '';
-        document.getElementById('modal-title').textContent = '複製して新規登録（内容を引き継ぎ中）';
-        document.getElementById('modal-quick-actions').classList.add('hidden');
-        document.getElementById('modal-delete-area').classList.add('hidden');
-        const nameInput = document.getElementById('field-name');
-        if (nameInput) {
-          nameInput.focus();
-          nameInput.select();
-        }
-        showToast('現在のショップ・予定月を引き継ぎました。商品名などを変更して保存してください');
-      }
-
-      function closeItemModal() {
-        if (itemModal) itemModal.classList.add('hidden');
-      }
-
-      function getFormShopValue() {
-        if (shopSelectEl.value === 'その他') {
-          const custom = shopCustomInputEl.value.trim();
-          return custom || 'その他';
-        }
-        return shopSelectEl.value;
-      }
-
-      async function handleFormSubmit(e) {
-        e.preventDefault();
-
-        const id = document.getElementById('field-id').value;
-        const name = document.getElementById('field-name').value.trim();
-        if (!name) {
-          showToast('商品名を入力してください', 'error');
-          return;
-        }
-
-        const maker = document.getElementById('field-maker').value.trim();
-        const shop = getFormShopValue();
-        const confirmedDate = document.getElementById('field-confirmed-date').value;
-        let expectedMonth = document.getElementById('field-expected-month').value;
-
-        if (confirmedDate && confirmedDate.length >= 7) {
-          expectedMonth = confirmedDate.slice(0, 7);
-        }
-
-        const status = document.getElementById('field-status').value;
-        const payment = document.getElementById('field-payment').value;
-        const price = Math.max(0, parseInt(document.getElementById('field-price').value, 10) || 0);
-        const quantity = Math.max(1, Math.min(999, parseInt(document.getElementById('field-quantity').value, 10) || 1));
-        const rawUrl = document.getElementById('field-order-url').value.trim();
-        const orderUrl = sanitizeHttpUrl(rawUrl);
-        if (rawUrl && !orderUrl) {
-          showToast('URLは http:// または https:// から始まる形式で入力してください', 'warning');
-          return;
-        }
-        const memo = document.getElementById('field-memo').value.trim();
-
-        if (id) {
-          const updatedItem = {
-            id,
-            name,
-            maker,
-            shop,
-            expectedMonth,
-            confirmedDate,
-            status,
-            payment,
-            price,
-            quantity,
-            orderUrl,
-            memo,
-          };
-          const idx = state.items.findIndex((it) => it.id === id);
-          if (idx !== -1) {
-            state.items[idx] = updatedItem;
-          }
-          closeItemModal();
-          renderAll();
-          await persistAllChanges();
-          showToast('アイテム情報を更新しました');
-        } else {
-          const newItem = {
-            id: generateId(),
-            name,
-            maker,
-            shop,
-            expectedMonth,
-            confirmedDate,
-            status,
-            payment,
-            price,
-            quantity,
-            orderUrl,
-            memo,
-          };
-          state.items.push(newItem);
-          state.currentMonth = expectedMonth;
-          closeItemModal();
-          renderAll();
-          await persistAllChanges();
-          showToast('新しいアイテムを登録しました');
-        }
-      }
-
-      async function handleDelayOneMonth() {
-        const id = document.getElementById('field-id').value;
-        if (!id) return;
-
-        const currentYm = document.getElementById('field-expected-month').value || state.currentMonth;
-        const nextYm = shiftYearMonth(currentYm, 1);
-
-        document.getElementById('field-expected-month').value = nextYm;
-        document.getElementById('field-confirmed-date').value = '';
-        document.getElementById('field-status').value = '発売延期';
-
-        const idx = state.items.findIndex((it) => it.id === id);
-        if (idx !== -1) {
-          state.items[idx].name = document.getElementById('field-name').value.trim() || state.items[idx].name;
-          state.items[idx].maker = document.getElementById('field-maker').value.trim();
-          state.items[idx].shop = getFormShopValue();
-          state.items[idx].expectedMonth = nextYm;
-          state.items[idx].confirmedDate = '';
-          state.items[idx].status = '発売延期';
-          state.items[idx].payment = document.getElementById('field-payment').value;
-          state.items[idx].price = Math.max(0, parseInt(document.getElementById('field-price').value, 10) || 0);
-          state.items[idx].quantity = Math.max(1, Math.min(999, parseInt(document.getElementById('field-quantity').value, 10) || 1));
-          state.items[idx].orderUrl = sanitizeHttpUrl(document.getElementById('field-order-url').value.trim());
-          state.items[idx].memo = document.getElementById('field-memo').value.trim();
-          await persistAllChanges();
-        }
-
-        renderAll();
-        showToast(`到着予定を ${formatYearMonthJP(nextYm)} に延期し、「発売延期」へ変更しました`, 'warning');
-      }
-
-      function handleAddToGoogleCalendar() {
-        const name = document.getElementById('field-name').value.trim() || 'フィギュア・グッズ到着予定';
-        const maker = document.getElementById('field-maker').value.trim();
-        const shop = getFormShopValue();
-        const expectedMonth = document.getElementById('field-expected-month').value || state.currentMonth;
-        const confirmedDate = document.getElementById('field-confirmed-date').value;
-        const status = document.getElementById('field-status').value;
-        const payment = document.getElementById('field-payment').value;
-        const price = Math.max(0, parseInt(document.getElementById('field-price').value, 10) || 0);
-        const qty = Math.max(1, Math.min(999, parseInt(document.getElementById('field-quantity').value, 10) || 1));
-        const orderUrl = sanitizeHttpUrl(document.getElementById('field-order-url').value.trim());
-        const memo = document.getElementById('field-memo').value.trim();
-
-        let targetDateStr = confirmedDate;
-        let isTentative = false;
-        if (!targetDateStr) {
-          const [y, m] = expectedMonth.split('-').map(Number);
-          const lastDay = new Date(y, m, 0).getDate();
-          targetDateStr = `${expectedMonth}-${String(lastDay).padStart(2, '0')}`;
-          isTentative = true;
-        }
-
-        const [ty, tm, td] = targetDateStr.split('-').map(Number);
-        const startObj = new Date(ty, tm - 1, td);
-        const endObj = new Date(ty, tm - 1, td + 1);
-
-        const toYmdCompact = (d) =>
-          `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-
-        const datesParam = `${toYmdCompact(startObj)}/${toYmdCompact(endObj)}`;
-        const titlePrefix = isTentative ? `【${formatYearMonthJP(expectedMonth)}予定・日付未定】` : '【到着予定】';
-        const eventTitle = `${titlePrefix}${name}${qty > 1 ? ` ×${qty}` : ''}（${shop}）`;
-
-        const detailLines = [
-          `■ 商品名: ${name}`,
-          qty > 1 ? `■ 数量: ${qty}個` : null,
-          maker ? `■ メーカー/シリーズ: ${maker}` : null,
-          `■ 購入ショップ: ${shop}`,
-          `■ ステータス: ${status}`,
-          `■ 支払い状況: ${payment}`,
-          price ? `■ 合計価格（税込）: ${formatCurrency(price * qty)}` : null,
-          orderUrl ? `■ 注文・商品URL: ${orderUrl}` : null,
-          memo ? `■ 注文番号・メモ:\n${memo}` : null,
-        ].filter(Boolean);
-
-        const params = new URLSearchParams({
-          action: 'TEMPLATE',
-          text: eventTitle,
-          dates: datesParam,
-          details: detailLines.join('\n'),
-          location: shop,
-        });
-
-        const url = `https://calendar.google.com/calendar/render?${params.toString()}`;
-        window.open(url, '_blank', 'noopener,noreferrer');
-      }
-
-      // =========================================================
-      // 13. カレンダー「他〇件」日別詳細モーダル制御
-      // =========================================================
-      const dayDetailModal = document.getElementById('day-detail-modal');
-
-      function openDayDetailModal(dateStr) {
-        if (!dayDetailModal) return;
-        state.selectedDayForModal = dateStr;
-        const filteredItems = getFilteredItems();
-        const dayItems = filteredItems.filter((it) => it.confirmedDate === dateStr);
-
-        document.getElementById('day-detail-title').textContent = `${formatDateJP(dateStr)}の到着予定（${dayItems.length}件）`;
-        const listEl = document.getElementById('day-detail-list');
-
-        let html = '';
-        dayItems.forEach((item) => {
-          const shopStyle = getShopStyle(item.shop);
-          const isCompleted = item.status === '受取完了';
-          const qty = getItemQuantity(item);
-          const subtotal = getItemSubtotal(item);
-          const safeUrl = sanitizeHttpUrl(item.orderUrl || '');
-          html += `
-            <div
-              data-action="edit-from-day-modal"
-              data-id="${escapeHtml(item.id)}"
-              class="w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500/70 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/30 transition flex items-start justify-between gap-3 cursor-pointer ${isCompleted ? 'opacity-60' : ''}"
-            >
-              <div class="min-w-0 space-y-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold ${shopStyle.badge}">
-                    <span class="w-1.5 h-1.5 rounded-full ${shopStyle.dot}"></span>
-                    ${escapeHtml(item.shop)}
-                  </span>
-                  ${getStatusBadgeHtml(item.status)}
-                  ${
-                    safeUrl
-                      ? `<a
-                          href="${escapeHtml(safeUrl)}"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-stop-edit="true"
-                          class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:underline"
-                        >URL ↗</a>`
-                      : ''
-                  }
-                </div>
-                <div class="font-bold text-sm text-slate-900 dark:text-white">
-                  ${escapeHtml(item.name)}${qty > 1 ? ` <span class="text-xs text-indigo-600 dark:text-indigo-300 font-extrabold">×${qty}</span>` : ''}
-                </div>
-                ${item.maker ? `<div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(item.maker)}</div>` : ''}
-              </div>
-              <div class="text-right shrink-0 space-y-1.5 flex flex-col items-end">
-                <div class="font-bold text-sm text-slate-900 dark:text-white tabular-nums">
-                  ${subtotal ? formatCurrency(subtotal) : '-'}
-                </div>
-                <div class="flex items-center gap-1.5">
-                  ${getPaymentBadgeHtml(item.payment)}
-                  <button
-                    type="button"
-                    data-action="toggle-complete"
-                    data-id="${escapeHtml(item.id)}"
-                    class="px-2 py-0.5 rounded text-[11px] font-bold border transition ${
-                      isCompleted
-                        ? 'bg-emerald-600 text-white border-emerald-700'
-                        : 'bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-200 border-stone-300 dark:border-stone-600 hover:bg-emerald-50 hover:border-emerald-400'
-                    }"
-                  >
-                    ${isCompleted ? '✓ 受取済' : '○ 受取完了'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
-        });
-
-        listEl.innerHTML = html;
-        dayDetailModal.classList.remove('hidden');
-      }
-
-      function closeDayDetailModal() {
-        if (dayDetailModal) dayDetailModal.classList.add('hidden');
-        state.selectedDayForModal = null;
-      }
-
-      // =========================================================
-      // 14. イベントリスナー設定
-      // =========================================================
-      function onEl(id, event, handler) {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener(event, handler);
-        return el;
-      }
-
-      function bindEvents() {
-        const syncModal = document.getElementById('sync-modal');
-        const settingsModal = document.getElementById('modal-settings');
-
-        onEl('btn-sync-status', 'click', () => {
-          updateSyncIndicator(isDriveConnected() ? 'connected' : 'local');
-          if (syncModal) syncModal.classList.remove('hidden');
-        });
-        onEl('btn-close-sync-modal', 'click', () => {
-          if (syncModal) syncModal.classList.add('hidden');
-        });
-        if (syncModal) {
-          syncModal.addEventListener('click', (e) => {
-            if (e.target === syncModal) syncModal.classList.add('hidden');
-          });
-        }
-        onEl('btn-gdrive-connect', 'click', () => requestGoogleDriveAuth('consent'));
-        onEl('btn-gdrive-sync-now', 'click', async () => {
-          await pullFromGoogleDrive(false);
-        });
-        onEl('btn-gdrive-disconnect', 'click', () => disconnectGoogleDrive());
-        onEl('btn-gdrive-delete-trigger', 'click', () => {
-          const box = document.getElementById('gdrive-delete-confirm-box');
-          if (box) box.classList.remove('hidden');
-        });
-        onEl('btn-gdrive-delete-cancel', 'click', () => {
-          const box = document.getElementById('gdrive-delete-confirm-box');
-          if (box) box.classList.add('hidden');
-        });
-        onEl('btn-gdrive-delete-confirm', 'click', async () => {
-          await deleteGoogleDriveAppData();
-        });
-
-        onEl('btn-open-settings', 'click', () => {
-          syncSettingsButtonsUI();
-          renderSettingsShopList();
-          if (settingsModal) settingsModal.classList.remove('hidden');
-        });
-        onEl('btn-close-settings', 'click', () => {
-          if (settingsModal) settingsModal.classList.add('hidden');
-        });
-        if (settingsModal) {
-          settingsModal.addEventListener('click', (e) => {
-            if (e.target === settingsModal) settingsModal.classList.add('hidden');
-          });
-        }
-        onEl('btn-settings-tab-general', 'click', () => switchSettingsTab('general'));
-        onEl('btn-settings-tab-shops', 'click', () => switchSettingsTab('shops'));
-
-        onEl('btn-setting-theme-light', 'click', async () => {
-          document.documentElement.classList.remove('dark');
-          syncSettingsButtonsUI();
-          await saveUserPreferences({ theme: 'light' });
-          showToast('ライトモードに切り替えました');
-        });
-        onEl('btn-setting-theme-dark', 'click', async () => {
-          document.documentElement.classList.add('dark');
-          syncSettingsButtonsUI();
-          await saveUserPreferences({ theme: 'dark' });
-          showToast('ダークモードに切り替えました');
-        });
-        onEl('btn-setting-style-modern', 'click', async () => {
-          document.documentElement.classList.remove('classic');
-          syncSettingsButtonsUI();
-          await saveUserPreferences({ classic: false });
-          showToast('モダンUIに切り替えました');
-        });
-        onEl('btn-setting-style-classic', 'click', async () => {
-          document.documentElement.classList.add('classic');
-          syncSettingsButtonsUI();
-          await saveUserPreferences({ classic: true });
-          showToast('クラシックモードに切り替えました');
-        });
-
-        onEl('btn-new-item', 'click', () => openItemModal());
-        onEl('btn-toggle-payment-forecast', 'click', () => {
-          const panel = document.getElementById('payment-forecast-panel');
-          const btn = document.getElementById('btn-toggle-payment-forecast');
-          const chev = document.getElementById('forecast-chevron');
-          if (!panel || !btn) return;
-          const willOpen = panel.classList.contains('hidden');
-          panel.classList.toggle('hidden', !willOpen);
-          btn.setAttribute('aria-expanded', String(willOpen));
-          if (chev) chev.textContent = willOpen ? '▲' : '▼';
-        });
-        onEl('payment-forecast-bars', 'click', (e) => {
-          const card = e.target.closest('[data-pick-forecast-month]');
-          if (!card) return;
-          state.currentMonth = card.getAttribute('data-pick-forecast-month');
-          renderAll();
-        });
-        onEl('btn-export-json', 'click', exportItemsToJson);
-        const importInput = document.getElementById('input-import-file');
-        onEl('btn-import-json', 'click', () => {
-          if (!importInput) return;
-          importInput.value = '';
-          importInput.click();
-        });
-        if (importInput) {
-          importInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) {
-              handleJsonImportFile(e.target.files[0]);
-            }
-          });
-        }
-
-        onEl('btn-prev-month', 'click', () => {
-          state.currentMonth = shiftYearMonth(state.currentMonth, -1);
-          renderAll();
-        });
-        onEl('btn-next-month', 'click', () => {
-          state.currentMonth = shiftYearMonth(state.currentMonth, 1);
-          renderAll();
-        });
-        onEl('btn-today-month', 'click', () => {
-          state.currentMonth = todayInfo.ym;
-          renderAll();
-        });
-        onEl('btn-open-month-picker', 'click', (e) => {
-          e.stopPropagation();
-          toggleMonthPicker();
-        });
-        onEl('btn-picker-prev-year', 'click', (e) => {
-          e.stopPropagation();
-          state.pickerYear -= 1;
-          renderMonthPickerGrid();
-        });
-        onEl('btn-picker-next-year', 'click', (e) => {
-          e.stopPropagation();
-          state.pickerYear += 1;
-          renderMonthPickerGrid();
-        });
-        onEl('btn-picker-this-month', 'click', (e) => {
-          e.stopPropagation();
-          state.currentMonth = todayInfo.ym;
-          closeMonthPicker();
-          renderAll();
-        });
-        onEl('btn-picker-close', 'click', (e) => {
-          e.stopPropagation();
-          closeMonthPicker();
-        });
-        onEl('month-picker-grid', 'click', (e) => {
-          const btn = e.target.closest('[data-pick-month]');
-          if (!btn) return;
-          state.currentMonth = btn.getAttribute('data-pick-month');
-          closeMonthPicker();
-          renderAll();
-        });
-        document.addEventListener('click', (e) => {
-          if (
-            monthPickerPopover &&
-            !monthPickerPopover.classList.contains('hidden') &&
-            !monthPickerPopover.contains(e.target) &&
-            monthPickerBtn &&
-            !monthPickerBtn.contains(e.target)
-          ) {
-            closeMonthPicker();
-          }
-        });
-
-        const newShopInput = document.getElementById('input-new-shop');
-        async function handleAddShop() {
-          if (!newShopInput) return;
-          const name = newShopInput.value.trim();
-          if (!name) {
-            showToast('通販サイト名を入力してください', 'warning');
-            return;
-          }
-          if (name === 'その他' || state.shops.some((s) => s.name === name)) {
-            showToast('すでにリストに登録されています', 'warning');
-            return;
-          }
-          state.shops.push({ name, visible: true, isPreset: PRESET_SHOPS.includes(name) });
-          newShopInput.value = '';
-          await commitShopListChanges(`「${name}」をリストに追加しました`);
-        }
-        onEl('btn-add-shop', 'click', handleAddShop);
-        if (newShopInput) {
-          newShopInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handleAddShop();
-            }
-          });
-        }
-        onEl('btn-reset-shops', 'click', async () => {
-          state.shops = getDefaultShopList();
-          await commitShopListChanges('通販サイトリストを初期状態に戻しました');
-        });
-
-        const shopListEl = document.getElementById('settings-shop-list');
-        if (shopListEl) {
-          shopListEl.addEventListener('click', async (e) => {
-            const btn = e.target.closest('[data-shop-action]');
-            if (!btn) return;
-            const action = btn.getAttribute('data-shop-action');
-            const idx = parseInt(btn.getAttribute('data-index'), 10);
-            if (Number.isNaN(idx) || !state.shops[idx]) return;
-
-            if (action === 'move-top' && idx > 0) {
-              const [moved] = state.shops.splice(idx, 1);
-              state.shops.unshift(moved);
-              await commitShopListChanges(`「${moved.name}」を一番上に移動しました`);
-            } else if (action === 'toggle-visible') {
-              state.shops[idx].visible = !state.shops[idx].visible;
-              if (state.filters.shop === state.shops[idx].name && !state.shops[idx].visible) {
-                state.filters.shop = 'ALL';
-              }
-              await commitShopListChanges(
-                state.shops[idx].visible
-                  ? `「${state.shops[idx].name}」を表示にしました`
-                  : `「${state.shops[idx].name}」を非表示にしました`
-              );
-            } else if (action === 'delete') {
-              const removed = state.shops.splice(idx, 1)[0];
-              if (removed && state.filters.shop === removed.name) {
-                state.filters.shop = 'ALL';
-              }
-              await commitShopListChanges(`「${removed.name}」を削除しました`);
-            }
-          });
-
-          let draggedShopIndex = null;
-
-          shopListEl.addEventListener('dragstart', (e) => {
-            const row = e.target.closest('[data-shop-row]');
-            if (!row) return;
-            draggedShopIndex = parseInt(row.getAttribute('data-index'), 10);
-            row.classList.add('opacity-50');
-            if (e.dataTransfer) {
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData('text/plain', String(draggedShopIndex));
-            }
-          });
-
-          shopListEl.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            const row = e.target.closest('[data-shop-row]');
-            shopListEl.querySelectorAll('[data-shop-row]').forEach((el) => {
-              el.classList.remove('ring-2', 'ring-indigo-500');
-            });
-            if (row && parseInt(row.getAttribute('data-index'), 10) !== draggedShopIndex) {
-              row.classList.add('ring-2', 'ring-indigo-500');
-            }
-          });
-
-          shopListEl.addEventListener('dragleave', (e) => {
-            const row = e.target.closest('[data-shop-row]');
-            if (row) row.classList.remove('ring-2', 'ring-indigo-500');
-          });
-
-          shopListEl.addEventListener('drop', async (e) => {
-            e.preventDefault();
-            const targetRow = e.target.closest('[data-shop-row]');
-            shopListEl.querySelectorAll('[data-shop-row]').forEach((el) => {
-              el.classList.remove('ring-2', 'ring-indigo-500', 'opacity-50');
-            });
-            if (!targetRow || draggedShopIndex === null) return;
-            const targetIndex = parseInt(targetRow.getAttribute('data-index'), 10);
-            if (!Number.isNaN(targetIndex) && targetIndex !== draggedShopIndex) {
-              const [moved] = state.shops.splice(draggedShopIndex, 1);
-              state.shops.splice(targetIndex, 0, moved);
-              draggedShopIndex = null;
-              await commitShopListChanges();
-            }
-          });
-
-          shopListEl.addEventListener('dragend', () => {
-            draggedShopIndex = null;
-            shopListEl.querySelectorAll('[data-shop-row]').forEach((el) => {
-              el.classList.remove('ring-2', 'ring-indigo-500', 'opacity-50');
-            });
-          });
-
-          let touchDragIndex = null;
-          let touchTargetIndex = null;
-
-          shopListEl.addEventListener(
-            'touchstart',
-            (e) => {
-              const handle = e.target.closest('[data-drag-handle]');
-              if (!handle) return;
-              const row = handle.closest('[data-shop-row]');
-              if (!row) return;
-              touchDragIndex = parseInt(row.getAttribute('data-index'), 10);
-              touchTargetIndex = touchDragIndex;
-              row.classList.add('opacity-50', 'ring-2', 'ring-indigo-500');
-            },
-            { passive: true }
-          );
-
-          shopListEl.addEventListener(
-            'touchmove',
-            (e) => {
-              if (touchDragIndex === null || !e.touches || !e.touches[0]) return;
-              e.preventDefault();
-              const touch = e.touches[0];
-              const elBelow = document.elementFromPoint(touch.clientX, touch.clientY);
-              const overRow = elBelow ? elBelow.closest('[data-shop-row]') : null;
-              shopListEl.querySelectorAll('[data-shop-row]').forEach((el) => {
-                if (parseInt(el.getAttribute('data-index'), 10) !== touchDragIndex) {
-                  el.classList.remove('ring-2', 'ring-indigo-500');
-                }
-              });
-              if (overRow) {
-                const idx = parseInt(overRow.getAttribute('data-index'), 10);
-                if (!Number.isNaN(idx)) {
-                  touchTargetIndex = idx;
-                  overRow.classList.add('ring-2', 'ring-indigo-500');
-                }
-              }
-            },
-            { passive: false }
-          );
-
-          shopListEl.addEventListener('touchend', async () => {
-            if (touchDragIndex === null) return;
-            const fromIdx = touchDragIndex;
-            const toIdx = touchTargetIndex;
-            touchDragIndex = null;
-            touchTargetIndex = null;
-            shopListEl.querySelectorAll('[data-shop-row]').forEach((el) => {
-              el.classList.remove('ring-2', 'ring-indigo-500', 'opacity-50');
-            });
-            if (toIdx !== null && !Number.isNaN(toIdx) && fromIdx !== toIdx) {
-              const [moved] = state.shops.splice(fromIdx, 1);
-              state.shops.splice(toIdx, 0, moved);
-              await commitShopListChanges();
-            }
-          });
-        }
-
-        const calendarContainer = document.getElementById('view-calendar-container');
-        if (calendarContainer) {
-          let touchStartX = 0;
-          let touchStartY = 0;
-          calendarContainer.addEventListener(
-            'touchstart',
-            (e) => {
-              if (e.touches && e.touches.length === 1) {
-                touchStartX = e.touches[0].clientX;
-                touchStartY = e.touches[0].clientY;
-              }
-            },
-            { passive: true }
-          );
-          calendarContainer.addEventListener(
-            'touchend',
-            (e) => {
-              if (!e.changedTouches || e.changedTouches.length !== 1) return;
-              const dx = e.changedTouches[0].clientX - touchStartX;
-              const dy = e.changedTouches[0].clientY - touchStartY;
-              if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                state.currentMonth = shiftYearMonth(state.currentMonth, dx < 0 ? 1 : -1);
-                renderAll();
-              }
-            },
-            { passive: true }
-          );
-        }
-
-        onEl('tab-calendar', 'click', () => {
-          state.viewMode = 'calendar';
-          renderAll();
-        });
-        onEl('tab-list', 'click', () => {
-          state.viewMode = 'list';
-          renderAll();
-        });
-
-        onEl('filter-shop', 'change', (e) => {
-          state.filters.shop = e.target.value;
-          renderAll();
-        });
-        onEl('filter-status', 'change', (e) => {
-          state.filters.status = e.target.value;
-          renderAll();
-        });
-        onEl('filter-hide-completed', 'change', (e) => {
-          state.filters.hideCompleted = e.target.checked;
-          renderAll();
-        });
-
-        const keywordInput = document.getElementById('filter-keyword');
-        const clearKwBtn = document.getElementById('btn-clear-keyword');
-        if (keywordInput) {
-          keywordInput.addEventListener('input', (e) => {
-            state.filters.keyword = e.target.value;
-            if (clearKwBtn) clearKwBtn.classList.toggle('hidden', !e.target.value);
-            renderAll();
-          });
-        }
-        onEl('btn-clear-keyword', 'click', () => {
-          if (keywordInput) keywordInput.value = '';
-          state.filters.keyword = '';
-          if (clearKwBtn) clearKwBtn.classList.add('hidden');
-          renderAll();
-        });
-
-        document.body.addEventListener('click', async (e) => {
-          if (e.target.closest('[data-stop-edit="true"]')) {
-            return;
-          }
-
-          const toggleCompleteTarget = e.target.closest('[data-action="toggle-complete"]');
-          if (toggleCompleteTarget) {
-            e.stopPropagation();
-            const id = toggleCompleteTarget.getAttribute('data-id');
-            const idx = state.items.findIndex((it) => it.id === id);
-            if (idx !== -1) {
-              const nextStatus = state.items[idx].status === '受取完了' ? '予約済み' : '受取完了';
-              state.items[idx].status = nextStatus;
-              renderAll();
-              if (state.selectedDayForModal) {
-                openDayDetailModal(state.selectedDayForModal);
-              }
-              await persistAllChanges();
-              showToast(
-                nextStatus === '受取完了'
-                  ? `「${state.items[idx].name}」を受取完了にしました`
-                  : `「${state.items[idx].name}」の受取完了を解除しました`
-              );
-            }
-            return;
-          }
-
-          const editTarget = e.target.closest('[data-action="edit-item"]');
-          if (editTarget) {
-            const id = editTarget.getAttribute('data-id');
-            const found = state.items.find((it) => it.id === id);
-            if (found) openItemModal(found);
-            return;
-          }
-
-          const dayDetailTarget = e.target.closest('[data-action="open-day-detail"]');
-          if (dayDetailTarget) {
-            const dateStr = dayDetailTarget.getAttribute('data-date');
-            if (dateStr) openDayDetailModal(dateStr);
-            return;
-          }
-
-          const quickAddDateTarget = e.target.closest('[data-action="quick-add-date"]');
-          if (quickAddDateTarget) {
-            const dateStr = quickAddDateTarget.getAttribute('data-date');
-            openItemModal(null, dateStr);
-            return;
-          }
-
-          const editFromDayModal = e.target.closest('[data-action="edit-from-day-modal"]');
-          if (editFromDayModal) {
-            const id = editFromDayModal.getAttribute('data-id');
-            const found = state.items.find((it) => it.id === id);
-            closeDayDetailModal();
-            if (found) openItemModal(found);
-            return;
-          }
-
-          if (window.innerWidth < 640 && !e.target.closest('button')) {
-            const cellTarget = e.target.closest('[data-action="cell-tap"]');
-            if (cellTarget) {
-              const dateStr = cellTarget.getAttribute('data-date');
-              const hasItems = cellTarget.getAttribute('data-has-items') === '1';
-              if (dateStr) {
-                if (hasItems) {
-                  openDayDetailModal(dateStr);
-                } else {
-                  openItemModal(null, dateStr);
-                }
-              }
-            }
-          }
-        });
-
-        document.body.addEventListener('change', async (e) => {
-          const target = e.target;
-          if (target && target.getAttribute('data-action') === 'inline-set-date') {
-            const id = target.getAttribute('data-id');
-            const newDate = target.value;
-            if (!id || !newDate) return;
-
-            const idx = state.items.findIndex((it) => it.id === id);
-            if (idx !== -1) {
-              state.items[idx].confirmedDate = newDate;
-              state.items[idx].expectedMonth = newDate.slice(0, 7);
-              renderAll();
-              await persistAllChanges();
-              showToast(`「${state.items[idx].name}」の確定発送日を ${formatDateJP(newDate)} に設定しました`);
-            }
-          }
-        });
-
-        if (shopSelectEl) shopSelectEl.addEventListener('change', syncShopCustomVisibility);
-        onEl('field-price', 'input', updateModalSubtotalPreview);
-        onEl('field-quantity', 'input', updateModalSubtotalPreview);
-        onEl('field-order-url', 'input', updateModalUrlPreview);
-        onEl('btn-clear-confirmed-date', 'click', () => {
-          const el = document.getElementById('field-confirmed-date');
-          if (el) el.value = '';
-        });
-        onEl('field-confirmed-date', 'change', (e) => {
-          const expEl = document.getElementById('field-expected-month');
-          if (e.target.value && e.target.value.length >= 7 && expEl) {
-            expEl.value = e.target.value.slice(0, 7);
-          }
-        });
-        if (itemForm) itemForm.addEventListener('submit', handleFormSubmit);
-        onEl('btn-close-modal', 'click', closeItemModal);
-        onEl('btn-cancel-modal', 'click', closeItemModal);
-        if (itemModal) {
-          itemModal.addEventListener('click', (e) => {
-            if (e.target === itemModal) closeItemModal();
-          });
-        }
-
-        onEl('btn-delay-one-month', 'click', handleDelayOneMonth);
-        onEl('btn-duplicate-item', 'click', handleDuplicateItem);
-        onEl('btn-add-google-cal', 'click', handleAddToGoogleCalendar);
-
-        onEl('btn-delete-trigger', 'click', () => {
-          const trig = document.getElementById('btn-delete-trigger');
-          const box = document.getElementById('delete-confirm-box');
-          if (trig) trig.classList.add('hidden');
-          if (box) box.classList.remove('hidden');
-        });
-        onEl('btn-delete-cancel', 'click', () => {
-          const box = document.getElementById('delete-confirm-box');
-          const trig = document.getElementById('btn-delete-trigger');
-          if (box) box.classList.add('hidden');
-          if (trig) trig.classList.remove('hidden');
-        });
-        onEl('btn-delete-confirm', 'click', async () => {
-          const idEl = document.getElementById('field-id');
-          const id = idEl ? idEl.value : '';
-          if (!id) return;
-          const targetItem = state.items.find((it) => it.id === id);
-          state.items = state.items.filter((it) => it.id !== id);
-          closeItemModal();
-          renderAll();
-          await persistAllChanges();
-          showToast(targetItem ? `「${targetItem.name}」を削除しました` : 'アイテムを削除しました');
-        });
-
-        onEl('btn-close-day-modal', 'click', closeDayDetailModal);
-        onEl('btn-day-modal-done', 'click', closeDayDetailModal);
-        onEl('btn-day-add-new', 'click', () => {
-          const targetDate = state.selectedDayForModal || '';
-          closeDayDetailModal();
-          openItemModal(null, targetDate);
-        });
-        if (dayDetailModal) {
-          dayDetailModal.addEventListener('click', (e) => {
-            if (e.target === dayDetailModal) closeDayDetailModal();
-          });
-        }
-
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') {
-            closeMonthPicker();
-            if (itemModal && !itemModal.classList.contains('hidden')) closeItemModal();
-            if (dayDetailModal && !dayDetailModal.classList.contains('hidden')) closeDayDetailModal();
-            if (settingsModal && !settingsModal.classList.contains('hidden')) settingsModal.classList.add('hidden');
-            if (syncModal && !syncModal.classList.contains('hidden')) syncModal.classList.add('hidden');
-          }
-        });
-      }
-
-      // =========================================================
-      // 15. 初期化起動
-      // =========================================================
-      function init() {
+      window.addEventListener('DOMContentLoaded', () => {
         bindEvents();
         initHybridStorage();
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
+      });
     })();
   </script>
 </body>
