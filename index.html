@@ -290,7 +290,7 @@
     html.classic header h1 { color:#ffff00!important; font-family:"ＭＳ ゴシック","MS Gothic",monospace!important; font-weight:900!important; font-size:25px!important; letter-spacing:.04em!important; text-shadow:2px 2px #ff00b8,4px 4px #00eaff!important; }
     html.classic header p { color:#7ffcff!important; text-shadow:1px 1px #000!important; }
     html.classic header span.hidden.md\:inline-flex { color:#000080!important; background:#ffff80!important; border:2px outset #fff!important; border-radius:0!important; font-family:"Courier New",monospace!important; font-weight:bold!important; }
-    header .relative.w-11.h-11 { border:3px ridge #ffff00!important; border-radius:0!important; background:#5e4bd8!important; box-shadow:3px 3px 0 #00ffff!important; }
+    html.classic header .relative.w-11.h-11 { border:3px ridge #ffff00!important; border-radius:0!important; background:#5e4bd8!important; box-shadow:3px 3px 0 #00ffff!important; }
     html.classic header .relative.w-11.h-11 > span:first-child { border:1px dotted #fff!important; border-radius:0!important; }
     html.classic header .relative.w-11.h-11 .font-mincho { color:#fff!important; text-shadow:1px 1px #000!important; }
     html.classic header .flex.items-center.gap-1\.5.sm\:gap-2\.5 { gap:6px!important; }
@@ -500,10 +500,10 @@
     html.classic button,html.classic select,html.classic input,html.classic textarea { border-radius:0!important; }
     html.classic button { transition:filter .12s steps(2,start)!important; }
     html.classic button:hover { filter:brightness(1.08) saturate(1.35); }
-    html.classic #item-modal > div,html.classic #day-detail-modal > div,#modal-settings > div,#sync-modal > div { border-radius:0!important; border:5px ridge #00ffff!important; box-shadow:8px 8px 0 #ff00b8!important; }
-    html.classic #item-modal > div > div:first-child,#modal-settings > div > div:first-child,#sync-modal > div > div:first-child { height:6px!important; }
-    html.classic #item-modal [class*="bg-[#F2EFE6]"],#day-detail-modal [class*="bg-[#F4F1EA]"],#modal-settings [class*="bg-[#F2EFE6]"],#sync-modal [class*="bg-[#F2EFE6]"] { background:#00ffff!important; }
-    html.classic.dark #item-modal [class*="bg-[#F2EFE6]"],#day-detail-modal [class*="bg-[#F4F1EA]"],#modal-settings [class*="bg-[#F2EFE6]"],#sync-modal [class*="bg-[#F2EFE6]"] { background:#24248a!important; }
+    html.classic #item-modal > div,html.classic #day-detail-modal > div,html.classic #modal-settings > div,html.classic #sync-modal > div { border-radius:0!important; border:5px ridge #00ffff!important; box-shadow:8px 8px 0 #ff00b8!important; }
+    html.classic #item-modal > div > div:first-child,html.classic #modal-settings > div > div:first-child,html.classic #sync-modal > div > div:first-child { height:6px!important; }
+    html.classic #item-modal [class*="bg-[#F2EFE6]"],html.classic #day-detail-modal [class*="bg-[#F4F1EA]"],html.classic #modal-settings [class*="bg-[#F2EFE6]"],html.classic #sync-modal [class*="bg-[#F2EFE6]"] { background:#00ffff!important; }
+    html.classic.dark #item-modal [class*="bg-[#F2EFE6]"],html.classic.dark #day-detail-modal [class*="bg-[#F4F1EA]"],html.classic.dark #modal-settings [class*="bg-[#F2EFE6]"],html.classic.dark #sync-modal [class*="bg-[#F2EFE6]"] { background:#24248a!important; }
     html.classic #modal-settings .settings-card { border-radius:0!important; border:2px ridge #00aaff!important; background:#ffffe6!important; }
     html.classic.dark #modal-settings .settings-card { border-radius:0!important; border:2px ridge #00ffff!important; background:#181b54!important; }
     html.classic #modal-settings .settings-option-btn[aria-pressed="true"] { background:#ffff00!important; color:#000080!important; border:2px outset #ffffff!important; box-shadow:2px 2px 0 #ff00b8!important; font-weight:900!important; }
@@ -1538,7 +1538,7 @@
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.72 0l6.55 11.5h6.87L16.29 3.5H9.43zm6.14 12.5H2.46l3.43 6h13.11l3.43-6h-6.86z"/>
               </svg>
-              Googleドライブと連携して同期
+              <span id="btn-gdrive-connect-label">Googleドライブと連携して同期</span>
             </button>
 
             <button
@@ -1919,6 +1919,7 @@
         const badge = document.getElementById('sync-modal-status-badge');
         const info = document.getElementById('sync-modal-user-info');
         const btnConnect = document.getElementById('btn-gdrive-connect');
+        const btnConnectLabel = document.getElementById('btn-gdrive-connect-label');
         const btnSyncNow = document.getElementById('btn-gdrive-sync-now');
         const btnDisconnect = document.getElementById('btn-gdrive-disconnect');
         const btnDeleteTrigger = document.getElementById('btn-gdrive-delete-trigger');
@@ -1951,21 +1952,17 @@
           dot.className += 'bg-rose-500';
           label.textContent = '同期エラー';
           if (badge) badge.textContent = '▲ 同期エラー（再接続をお試しください）';
-          if (btnConnect) {
-            btnConnect.classList.remove('hidden');
-            btnConnect.textContent = 'Googleドライブへ再接続';
-          }
+          if (btnConnect) btnConnect.classList.remove('hidden');
+          if (btnConnectLabel) btnConnectLabel.textContent = 'Googleドライブへ再接続';
         } else if (isDriveLinkedBefore()) {
           dot.className += 'bg-amber-500';
           label.textContent = '再接続待ち';
-          if (badge) badge.textContent = '● 再接続待ち（入力時に自動でサイレント再接続します）';
+          if (badge) badge.textContent = '● 再接続待ち（入力時に自動で再接続します）';
           if (info) {
-            info.textContent = `セキュリティ保護のため一時的にセッションが切れています${accountLabel}。アイテムを新しく入力・編集するとポップアップなしで自動再接続します。`;
+            info.textContent = `セキュリティ保護のため一時的にセッションが切れています${accountLabel}。アイテムを新しく入力・編集するか、下のボタンからワンクリックで再接続できます。`;
           }
-          if (btnConnect) {
-            btnConnect.classList.remove('hidden');
-            btnConnect.textContent = '今すぐワンクリック再接続';
-          }
+          if (btnConnect) btnConnect.classList.remove('hidden');
+          if (btnConnectLabel) btnConnectLabel.textContent = '今すぐワンクリック再接続';
           if (btnSyncNow) btnSyncNow.classList.add('hidden');
           if (btnDisconnect) btnDisconnect.classList.remove('hidden');
           if (btnDeleteTrigger) btnDeleteTrigger.classList.add('hidden');
@@ -1976,10 +1973,8 @@
           if (info) {
             info.textContent = '現在はご利用中の端末のブラウザ内にのみ保存されています。複数端末で共有したい場合はGoogleドライブと連携してください。';
           }
-          if (btnConnect) {
-            btnConnect.classList.remove('hidden');
-            btnConnect.textContent = 'Googleドライブと連携して同期';
-          }
+          if (btnConnect) btnConnect.classList.remove('hidden');
+          if (btnConnectLabel) btnConnectLabel.textContent = 'Googleドライブと連携して同期';
           if (btnSyncNow) btnSyncNow.classList.add('hidden');
           if (btnDisconnect) btnDisconnect.classList.add('hidden');
           if (btnDeleteTrigger) btnDeleteTrigger.classList.add('hidden');
@@ -3157,6 +3152,8 @@
 
         document.getElementById('field-id').value = '';
         document.getElementById('field-name').value = '';
+        document.getElementById('field-confirmed-date').value = '';
+        document.getElementById('field-status').value = '予約済み';
         document.getElementById('field-price').value = '';
         document.getElementById('field-quantity').value = 1;
         updateSubtotalPreview();
@@ -3428,6 +3425,7 @@
         });
 
         document.getElementById('btn-sync-status')?.addEventListener('click', () => {
+          document.getElementById('gdrive-delete-confirm-box')?.classList.add('hidden');
           updateSyncIndicator();
           document.getElementById('sync-modal')?.classList.remove('hidden');
         });
@@ -3435,16 +3433,32 @@
           document.getElementById('sync-modal')?.classList.add('hidden');
         });
 
-        // Googleドライブ同期モーダル操作
-        document.getElementById('btn-gdrive-connect')?.addEventListener('click', async () => {
-          if (isDriveLinkedBefore() && getSavedDriveEmail()) {
-            const silentOk = await trySilentGoogleDriveReconnect('pull');
-            if (silentOk) {
-              document.getElementById('sync-modal')?.classList.add('hidden');
-              showToast('ポップアップなしでGoogleドライブに再接続しました', 'success');
-              return;
+        // モーダル背景クリック・Escキーで閉じる
+        ['item-modal', 'day-detail-modal', 'modal-settings', 'sync-modal'].forEach((modalId) => {
+          const overlay = document.getElementById(modalId);
+          overlay?.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+              if (modalId === 'day-detail-modal') {
+                closeDayDetailModal();
+              } else {
+                overlay.classList.add('hidden');
+              }
             }
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeMonthPicker();
+            closeItemModal();
+            closeDayDetailModal();
+            document.getElementById('modal-settings')?.classList.add('hidden');
+            document.getElementById('sync-modal')?.classList.add('hidden');
           }
+        });
+
+        // Googleドライブ同期モーダル操作（ポップアップブロック防止のためクリック同期で認証呼び出し）
+        document.getElementById('btn-gdrive-connect')?.addEventListener('click', () => {
           requestGoogleDriveAuth(isDriveLinkedBefore() ? '' : 'consent');
         });
         document.getElementById('btn-gdrive-sync-now')?.addEventListener('click', () => pullFromGoogleDrive(false));
@@ -3779,19 +3793,6 @@
         renderSettingsShopList();
         renderAll();
         updateSyncIndicator('local');
-
-        if (isDriveLinkedBefore()) {
-          let attempts = 0;
-          const waitGis = setInterval(async () => {
-            attempts += 1;
-            if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-              clearInterval(waitGis);
-              await trySilentGoogleDriveReconnect('pull');
-            } else if (attempts >= 20) {
-              clearInterval(waitGis);
-            }
-          }, 300);
-        }
       }
 
       window.addEventListener('DOMContentLoaded', () => {
