@@ -500,10 +500,10 @@
     html.classic button,html.classic select,html.classic input,html.classic textarea { border-radius:0!important; }
     html.classic button { transition:filter .12s steps(2,start)!important; }
     html.classic button:hover { filter:brightness(1.08) saturate(1.35); }
-    html.classic #item-modal > div,html.classic #day-detail-modal > div,html.classic #modal-settings > div,html.classic #sync-modal > div { border-radius:0!important; border:5px ridge #00ffff!important; box-shadow:8px 8px 0 #ff00b8!important; }
-    html.classic #item-modal > div > div:first-child,html.classic #modal-settings > div > div:first-child,html.classic #sync-modal > div > div:first-child { height:6px!important; }
-    html.classic #item-modal [class*="bg-[#F2EFE6]"],html.classic #day-detail-modal [class*="bg-[#F4F1EA]"],html.classic #modal-settings [class*="bg-[#F2EFE6]"],html.classic #sync-modal [class*="bg-[#F2EFE6]"] { background:#00ffff!important; }
-    html.classic.dark #item-modal [class*="bg-[#F2EFE6]"],html.classic.dark #day-detail-modal [class*="bg-[#F4F1EA]"],html.classic.dark #modal-settings [class*="bg-[#F2EFE6]"],html.classic.dark #sync-modal [class*="bg-[#F2EFE6]"] { background:#24248a!important; }
+    html.classic #item-modal > div,html.classic #day-detail-modal > div,#modal-settings > div,#sync-modal > div { border-radius:0!important; border:5px ridge #00ffff!important; box-shadow:8px 8px 0 #ff00b8!important; }
+    html.classic #item-modal > div > div:first-child,#modal-settings > div > div:first-child,#sync-modal > div > div:first-child { height:6px!important; }
+    html.classic #item-modal [class*="bg-[#F2EFE6]"],#day-detail-modal [class*="bg-[#F4F1EA]"],#modal-settings [class*="bg-[#F2EFE6]"],#sync-modal [class*="bg-[#F2EFE6]"] { background:#00ffff!important; }
+    html.classic.dark #item-modal [class*="bg-[#F2EFE6]"],#day-detail-modal [class*="bg-[#F4F1EA]"],#modal-settings [class*="bg-[#F2EFE6]"],#sync-modal [class*="bg-[#F2EFE6]"] { background:#24248a!important; }
     html.classic #modal-settings .settings-card { border-radius:0!important; border:2px ridge #00aaff!important; background:#ffffe6!important; }
     html.classic.dark #modal-settings .settings-card { border-radius:0!important; border:2px ridge #00ffff!important; background:#181b54!important; }
     html.classic #modal-settings .settings-option-btn[aria-pressed="true"] { background:#ffff00!important; color:#000080!important; border:2px outset #ffffff!important; box-shadow:2px 2px 0 #ff00b8!important; font-weight:900!important; }
@@ -529,11 +529,8 @@
             <ellipse cx="32" cy="36" rx="25" ry="9" transform="rotate(-15 32 36)" stroke="#7CE8F4" stroke-width="2" stroke-dasharray="3 3" opacity="0.85" />
             <rect x="16" y="27" width="32" height="24" rx="4.5" fill="#FFFDF7" />
             <rect x="13" y="21" width="38" height="7" rx="3" fill="#FFFFFF" />
-            <rect x="13" y="27" width="38" height="1.8" fill="#E3D7C3" />
             <rect x="29" y="21" width="6" height="30" rx="1" fill="#FF6B86" />
             <rect x="16" y="36" width="32" height="5" fill="#FF6B86" />
-            <path d="M32 21 C25 13, 17 17, 23 21 Z" fill="#FF6B86" />
-            <path d="M32 21 C39 13, 47 17, 41 21 Z" fill="#FF6B86" />
             <circle cx="32" cy="21" r="2.6" fill="#FFD166" />
             <path d="M51 10 L52.2 13.8 L56 15 L52.2 16.2 L51 20 L49.8 16.2 L46 15 L49.8 13.8 Z" fill="#9BF6FF" />
             <circle cx="13" cy="15" r="1.8" fill="#FFD166" />
@@ -1619,6 +1616,7 @@
       const USER_HARDCODED_GOOGLE_CLIENT_ID = '698862055070-64kr1e0kqjv5hjhgdislln4qgmdojb9l.apps.googleusercontent.com';
       const CUSTOM_GDRIVE_CLIENT_KEY = 'hakoniwa_gdrive_client_id_v1';
       const GDRIVE_LINKED_FLAG_KEY = 'hakoniwa_gdrive_linked_v1';
+      const GDRIVE_USER_EMAIL_KEY = 'hakoniwa_gdrive_email_v1';
       const GDRIVE_BACKUP_FILENAME = 'itsuka-no-otodokemono-sync-data.json';
       const LEGACY_GDRIVE_BACKUP_FILENAME = 'hakoniwa-dayori-sync-data.json';
       const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -1666,6 +1664,7 @@
         accessToken: null,
         tokenExpiresAt: 0,
         fileId: null,
+        userEmail: '',
         tokenClient: null,
         isSyncing: false,
         lastSyncedAt: null,
@@ -1868,12 +1867,48 @@
         }
       }
 
+      function getSavedDriveEmail() {
+        if (gdriveState.userEmail) return gdriveState.userEmail;
+        try {
+          return localStorage.getItem(GDRIVE_USER_EMAIL_KEY) || '';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function setSavedDriveEmail(email) {
+        gdriveState.userEmail = email || '';
+        try {
+          if (email) {
+            localStorage.setItem(GDRIVE_USER_EMAIL_KEY, email);
+          } else {
+            localStorage.removeItem(GDRIVE_USER_EMAIL_KEY);
+          }
+        } catch (e) {}
+      }
+
       function setDriveLinkedFlag(linked) {
         try {
           if (linked) {
             localStorage.setItem(GDRIVE_LINKED_FLAG_KEY, 'true');
           } else {
             localStorage.removeItem(GDRIVE_LINKED_FLAG_KEY);
+            setSavedDriveEmail('');
+          }
+        } catch (e) {}
+      }
+
+      async function fetchAndStoreDriveUserEmail(token) {
+        try {
+          const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const email = data && data.user && data.user.emailAddress ? String(data.user.emailAddress).trim() : '';
+            if (email) {
+              setSavedDriveEmail(email);
+            }
           }
         } catch (e) {}
       }
@@ -1890,6 +1925,9 @@
 
         if (!dot || !label) return;
 
+        const savedEmail = getSavedDriveEmail();
+        const accountLabel = savedEmail ? `（${savedEmail}）` : '';
+
         dot.className = 'w-2 h-2 rounded-full shrink-0 ';
         if (status === 'syncing') {
           dot.className += 'bg-amber-400 animate-pulse';
@@ -1903,7 +1941,7 @@
             : '完了';
           if (badge) badge.textContent = `● 接続中（最終同期: ${timeStr}）`;
           if (info) {
-            info.textContent = `Googleドライブ専用領域（appDataFolder / ${GDRIVE_BACKUP_FILENAME}）と自動同期中です。登録・編集すると自動でクラウドへ反映されます。`;
+            info.textContent = `Googleドライブ専用領域${accountLabel}と自動同期中です。登録・編集すると自動でクラウドへ反映されます。`;
           }
           if (btnConnect) btnConnect.classList.add('hidden');
           if (btnSyncNow) btnSyncNow.classList.remove('hidden');
@@ -1920,13 +1958,13 @@
         } else if (isDriveLinkedBefore()) {
           dot.className += 'bg-amber-500';
           label.textContent = '再接続待ち';
-          if (badge) badge.textContent = '● 再接続待ち（入力時に自動再接続します）';
+          if (badge) badge.textContent = '● 再接続待ち（入力時に自動でサイレント再接続します）';
           if (info) {
-            info.textContent = 'セキュリティ保護のため一時的にセッションが切れています。アイテムを新しく入力・編集すると自動で再接続します。今すぐ同期する場合は下のボタンを押してください。';
+            info.textContent = `セキュリティ保護のため一時的にセッションが切れています${accountLabel}。アイテムを新しく入力・編集するとポップアップなしで自動再接続します。`;
           }
           if (btnConnect) {
             btnConnect.classList.remove('hidden');
-            btnConnect.textContent = 'Googleドライブへ再接続';
+            btnConnect.textContent = '今すぐワンクリック再接続';
           }
           if (btnSyncNow) btnSyncNow.classList.add('hidden');
           if (btnDisconnect) btnDisconnect.classList.remove('hidden');
@@ -1982,6 +2020,10 @@
         updateSyncIndicator('syncing');
 
         try {
+          if (!getSavedDriveEmail()) {
+            await fetchAndStoreDriveUserEmail(gdriveState.accessToken);
+          }
+
           const fileId = gdriveState.fileId || (await findDriveSyncFileId(gdriveState.accessToken));
           gdriveState.fileId = fileId;
 
@@ -2137,7 +2179,8 @@
           return;
         }
 
-        gdriveState.tokenClient = window.google.accounts.oauth2.initTokenClient({
+        const savedEmail = getSavedDriveEmail();
+        const clientConfig = {
           client_id: clientInfo.id,
           scope: GDRIVE_SCOPE,
           callback: async (tokenResponse) => {
@@ -2146,6 +2189,7 @@
               const expiresInSec = Number(tokenResponse.expires_in) || 3500;
               gdriveState.tokenExpiresAt = Date.now() + expiresInSec * 1000;
               setDriveLinkedFlag(true);
+              await fetchAndStoreDriveUserEmail(tokenResponse.access_token);
 
               const syncModal = document.getElementById('sync-modal');
               if (syncModal) syncModal.classList.add('hidden');
@@ -2158,12 +2202,20 @@
               }
             }
           },
-        });
+        };
+        if (savedEmail) {
+          clientConfig.hint = savedEmail;
+        }
 
-        gdriveState.tokenClient.requestAccessToken({ prompt: promptMode });
+        gdriveState.tokenClient = window.google.accounts.oauth2.initTokenClient(clientConfig);
+        const tokenReq = { prompt: promptMode };
+        if (savedEmail) {
+          tokenReq.hint = savedEmail;
+        }
+        gdriveState.tokenClient.requestAccessToken(tokenReq);
       }
 
-      // サイレント再認証（起動時＆入力・編集・削除時の自動再接続用）
+      // ポップアップを出さずにサイレント再認証を試行（起動時＆入力・編集・削除時）
       function trySilentGoogleDriveReconnect(actionAfterAuth = 'pull') {
         return new Promise((resolve) => {
           if (isDriveConnected()) {
@@ -2190,10 +2242,11 @@
             }
           };
 
-          const timer = setTimeout(() => finish(false), 4000);
+          const timer = setTimeout(() => finish(false), 3500);
+          const savedEmail = getSavedDriveEmail();
 
           try {
-            const client = window.google.accounts.oauth2.initTokenClient({
+            const clientConfig = {
               client_id: clientInfo.id,
               scope: GDRIVE_SCOPE,
               callback: async (tokenResponse) => {
@@ -2203,6 +2256,9 @@
                   const expiresInSec = Number(tokenResponse.expires_in) || 3500;
                   gdriveState.tokenExpiresAt = Date.now() + expiresInSec * 1000;
                   setDriveLinkedFlag(true);
+                  if (!savedEmail) {
+                    await fetchAndStoreDriveUserEmail(tokenResponse.access_token);
+                  }
 
                   if (actionAfterAuth === 'push') {
                     await pushToGoogleDrive(true);
@@ -2220,8 +2276,17 @@
                 updateSyncIndicator('local');
                 finish(false);
               },
-            });
-            client.requestAccessToken({ prompt: '' });
+            };
+            if (savedEmail) {
+              clientConfig.hint = savedEmail;
+            }
+
+            const client = window.google.accounts.oauth2.initTokenClient(clientConfig);
+            const tokenReq = { prompt: '' };
+            if (savedEmail) {
+              tokenReq.hint = savedEmail;
+            }
+            client.requestAccessToken(tokenReq);
           } catch (e) {
             clearTimeout(timer);
             finish(false);
@@ -3371,7 +3436,17 @@
         });
 
         // Googleドライブ同期モーダル操作
-        document.getElementById('btn-gdrive-connect')?.addEventListener('click', () => requestGoogleDriveAuth('consent'));
+        document.getElementById('btn-gdrive-connect')?.addEventListener('click', async () => {
+          if (isDriveLinkedBefore() && getSavedDriveEmail()) {
+            const silentOk = await trySilentGoogleDriveReconnect('pull');
+            if (silentOk) {
+              document.getElementById('sync-modal')?.classList.add('hidden');
+              showToast('ポップアップなしでGoogleドライブに再接続しました', 'success');
+              return;
+            }
+          }
+          requestGoogleDriveAuth(isDriveLinkedBefore() ? '' : 'consent');
+        });
         document.getElementById('btn-gdrive-sync-now')?.addEventListener('click', () => pullFromGoogleDrive(false));
         document.getElementById('btn-gdrive-disconnect')?.addEventListener('click', disconnectGoogleDrive);
         document.getElementById('btn-gdrive-delete-trigger')?.addEventListener('click', () => {
