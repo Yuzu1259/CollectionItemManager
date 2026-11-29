@@ -577,15 +577,6 @@
         </button>
 
         <button
-          id="btn-quick-clipboard-new"
-          type="button"
-          class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-sm text-xs sm:text-sm font-bold text-indigo-950 dark:text-amber-100 bg-amber-200/90 hover:bg-amber-300 dark:bg-amber-700/80 dark:hover:bg-amber-600 border border-amber-400/80 dark:border-amber-500/50 shadow-2xs transition"
-          title="コピー中の商品URLまたはページ文章から1タップで自動登録"
-        >
-          <span>⚡ コピーから登録</span>
-        </button>
-
-        <button
           id="btn-new-item"
           type="button"
           class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-sm text-xs sm:text-sm font-bold text-[#FAF7F0] bg-[#1E344D] hover:bg-[#16273B] dark:bg-amber-600 dark:hover:bg-amber-500 shadow-xs transition"
@@ -3324,17 +3315,17 @@
           }
 
           // 4. 価格候補の収集（参考価格・ポイント・送料・割引額を除外）
-          if (/^(?:販売価格|税込価格|価格)(?:\s*[:：].*)?$/.test(line)) {
+          if (/^(?:販売価格|税込価格|価格|通常価格|予約価格|会員価格|商品代金|小計|お支払い金額|ご請求額)(?:\s*[:：].*)?$/.test(line)) {
             const pm = `${line} ${next} ${next2}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
             if (pm && pm[1]) addPriceCandidate(pm[1].replace(/,/g, ''), true);
           }
-          if (!/参考小売価格|参考価格|定価|ポイント|相当|送料|クーポン|OFF|割引|値引き|還元/.test(line)) {
+          if (!/参考小売価格|参考価格|定価|希望小売価格|ポイント|相当|送料|手数料|クーポン|OFF|割引|値引き|還元|キャッシュバック/.test(line)) {
             const singleTax = line.match(
-              /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/
+              /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:[\(（]\s*(?:消費)?税(?:10%|8%|込|込み)?\s*[\)）]|税込)/
             );
             if (singleTax && singleTax[1]) {
               addPriceCandidate(singleTax[1].replace(/,/g, ''), !inVariationList);
-            } else if (/^(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)$/.test(next)) {
+            } else if (/^(?:[\(（]\s*(?:消費)?税(?:10%|8%|込|込み)?\s*[\)）]|税込)$/.test(next)) {
               const prevYen = line.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円$/);
               if (prevYen && prevYen[1]) {
                 addPriceCandidate(prevYen[1].replace(/,/g, ''), !inVariationList);
@@ -3342,7 +3333,11 @@
             }
             const yenMark = line.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/);
             if (yenMark && yenMark[1]) {
-              addPriceCandidate(yenMark[1].replace(/,/g, ''), false);
+              addPriceCandidate(yenMark[1].replace(/,/g, ''), !inVariationList);
+            }
+            const plainYen = line.match(/(?:^|[^\d,])([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円(?:$|[^\d])/);
+            if (plainYen && plainYen[1]) {
+              addPriceCandidate(plainYen[1].replace(/,/g, ''), false);
             }
           }
         }
@@ -3569,22 +3564,6 @@
         }
 
         applyParsedTextToForm(text);
-      }
-
-      async function openModalFromClipboard() {
-        openItemModal(null);
-        try {
-          if (navigator.clipboard && navigator.clipboard.readText) {
-            const clipText = await navigator.clipboard.readText();
-            if (clipText && clipText.trim()) {
-              await handleSmartAutoInput(clipText.trim());
-              return;
-            }
-          }
-        } catch (e) {}
-        const smartInput = document.getElementById('field-smart-input');
-        if (smartInput) smartInput.focus();
-        showToast('一番上の「かんたん自動入力」欄に貼り付け（Ctrl+V / ペースト）してください', 'info');
       }
 
       function checkIncomingUrlQueryParams() {
@@ -4294,7 +4273,6 @@
 
         // 新規登録・編集モーダル
         document.getElementById('btn-new-item')?.addEventListener('click', () => openItemModal(null));
-        document.getElementById('btn-quick-clipboard-new')?.addEventListener('click', openModalFromClipboard);
         document.getElementById('btn-close-modal')?.addEventListener('click', closeItemModal);
         document.getElementById('btn-cancel-modal')?.addEventListener('click', closeItemModal);
         document.getElementById('item-form')?.addEventListener('submit', handleItemFormSubmit);
