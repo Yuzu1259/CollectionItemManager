@@ -556,20 +556,18 @@
         <button
           id="btn-sync-status"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-200 bg-[#FAF7F0] dark:bg-stone-800/90 border border-stone-300 dark:border-stone-700 hover:bg-stone-200/60 dark:hover:bg-stone-700 transition"
-          title="Googleドライブ自動同期の状態確認・設定を開く"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-sm text-xs font-semibold text-stone-700 dark:text-stone-200 bg-[#EFECE3] dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 border border-stone-300/90 dark:border-stone-700 transition"
+          title="Googleドライブ同期設定"
         >
           <span id="sync-dot" class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
-          <span id="sync-label" class="truncate">同期オフ</span>
+          <span id="sync-label">同期オフ</span>
         </button>
 
         <button
           id="btn-open-settings"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm text-xs sm:text-sm font-semibold text-stone-700 dark:text-stone-200 bg-[#FAF7F0] dark:bg-stone-800/90 border border-stone-300 dark:border-stone-700 hover:bg-stone-200/60 dark:hover:bg-stone-700 active:scale-[0.99] transition"
-          title="外観テーマ・クラウド同期・バックアップ設定を開く"
-          aria-haspopup="dialog"
-          aria-controls="modal-settings"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-sm text-xs font-semibold text-stone-700 dark:text-stone-200 bg-[#EFECE3] dark:bg-stone-800 hover:bg-stone-200/80 dark:hover:bg-stone-700 border border-stone-300/90 dark:border-stone-700 transition"
+          title="アプリ設定・データ管理"
         >
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -581,9 +579,9 @@
         <button
           id="btn-new-item"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-sm text-xs sm:text-sm font-mincho font-bold tracking-wider text-[#FAF7F0] bg-[#1E344D] hover:bg-[#152538] dark:bg-amber-700 dark:hover:bg-amber-600 border border-[#132233] dark:border-amber-500/50 active:scale-[0.99] transition shadow-xs"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-sm text-xs sm:text-sm font-bold text-[#FAF7F0] bg-[#1E344D] hover:bg-[#16273B] dark:bg-amber-600 dark:hover:bg-amber-500 shadow-xs transition"
         >
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           <span>新規登録</span>
@@ -593,42 +591,22 @@
   </header>
 
   <!-- =========================================================
-       メインコンテンツコンテナ
+       メインコンテンツ
        ========================================================= -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
-    <section class="arrival-hero collector-hero" aria-labelledby="arrival-hero-title">
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+    <!-- ヒーローバナー：直近のお届け予定 -->
+    <section class="arrival-hero collector-hero">
       <div class="collector-hero-copy">
-        <div class="arrival-hero-kicker">★ WELCOME!! いつかのお届けもの ★ <span>ANIME / GAME GOODS</span></div>
-        <h2 id="arrival-hero-title">忘れたころにやってくる！</h2>
-        <p class="arrival-hero-note">フィギュアもゲームグッズも、発売日とお支払いを自分用に管理中！</p>
-        <div class="arrival-hero-next" aria-live="polite">
-          <span class="arrival-hero-next-label">UP NEXT</span>
-          <div><strong id="arrival-hero-item">予定を読み込み中…</strong><small id="arrival-hero-date"></small></div>
+        <div class="arrival-hero-kicker">
+          <span>NEXT ARRIVAL</span>
         </div>
-      </div>
-      <div class="collector-hero-art" aria-hidden="true">
-        <div class="retro-web-window">
-          <div class="retro-win-titlebar">
-            <span>OTODOKE.EXE</span>
-            <div class="retro-win-btns"><span>_</span><span>□</span><span>×</span></div>
-          </div>
-          <div class="retro-win-body">
-            <svg class="retro-pixel-svg" viewBox="0 0 36 26" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="16" height="12" fill="#c0c0c0" stroke="#ffffff" stroke-width="1"/>
-              <rect x="4" y="4" width="12" height="8" fill="#008080"/>
-              <rect x="6" y="6" width="8" height="2" fill="#ffff00"/>
-              <rect x="6" y="9" width="5" height="1" fill="#ffffff"/>
-              <rect x="7" y="14" width="6" height="2" fill="#808080"/>
-              <rect x="5" y="16" width="10" height="2" fill="#c0c0c0"/>
-              <rect x="21" y="9" width="12" height="10" fill="#d98a3c" stroke="#5c3310" stroke-width="1"/>
-              <rect x="26" y="9" width="2" height="10" fill="#00ffff"/>
-              <rect x="21" y="13" width="12" height="2" fill="#ffff00"/>
-              <polygon points="15,15 15,24 17,22 19,25 21,24 19,21 22,21" fill="#ffffff" stroke="#000000" stroke-width="0.8"/>
-            </svg>
-            <div class="retro-win-status">
-              <span>GOODS NAVI</span>
-              <span class="retro-new-blink">NEW!</span>
-            </div>
+        <h2>いつか届く、楽しみの記録。</h2>
+        <p class="arrival-hero-note">予約中のフィギュア・グッズのお届け日とお支払い予定をひと目で管理</p>
+        <div class="arrival-hero-next">
+          <span class="arrival-hero-next-label">直近のお届け予定</span>
+          <div>
+            <strong id="arrival-hero-item">読み込み中...</strong>
+            <small id="arrival-hero-date"></small>
           </div>
         </div>
       </div>
@@ -1198,25 +1176,88 @@
           </p>
         </div>
 
-        <div class="p-3 rounded-lg bg-[#F2EFE6]/90 dark:bg-stone-800/70 border border-stone-300/80 dark:border-stone-700 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="field-paste-extract" class="text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1.5">
-              <span>📋 ページ文面から自動入力（注文履歴・各通販ページ等）</span>
+        <div class="p-3 rounded-lg bg-[#F2EFE6]/90 dark:bg-stone-800/70 border border-stone-300/80 dark:border-stone-700 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <label for="field-paste-extract" class="text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1">
+              <span>📋 選択テキスト貼付 / ブックマークレット</span>
             </label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                id="btn-paste-clipboard-direct"
+                type="button"
+                class="px-2.5 py-1 rounded-md text-[11px] font-bold text-white bg-emerald-700 hover:bg-emerald-600 transition"
+                title="コピー済みのテキストをワンタップで貼り付けて解析"
+              >
+                📋 クリップボードから貼付
+              </button>
+              <button
+                id="btn-toggle-bookmarklet-guide"
+                type="button"
+                class="px-2 py-1 rounded-md text-[11px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-950/80 hover:bg-indigo-200/80 border border-indigo-300 dark:border-indigo-700 transition"
+                title="通販サイトから1クリックで取り込むブックマークレットを表示"
+              >
+                🔖 1クリック取込ボタン
+              </button>
+            </div>
+          </div>
+
+          <!-- ブックマークレット案内パネル（開閉式） -->
+          <div id="bookmarklet-guide-box" class="hidden p-2.5 rounded-lg bg-white/95 dark:bg-stone-900/95 border border-indigo-200 dark:border-indigo-800 space-y-2 text-[11px] text-stone-700 dark:text-stone-200">
+            <div class="font-bold text-indigo-800 dark:text-indigo-300">
+              ★ 一番ミスがない方法：ブラウザのブックマークから直接取り込む
+            </div>
+            <p class="leading-relaxed text-stone-600 dark:text-stone-300">
+              下のボタンをブラウザの<strong>ブックマークバーへドラッグ＆ドロップ</strong>（スマホの場合はURLをコピーしてブックマーク登録）しておくと、通販サイトの商品ページを見ながら押すだけで自動入力できます。
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                id="bookmarklet-link"
+                href="#"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md font-bold text-white bg-gradient-to-r from-[#8068ff] to-[#5c50dc] shadow-2xs cursor-grab"
+                title="ブックマークバーへドラッグしてください"
+              >
+                📦 お届けものへ登録
+              </a>
+              <button
+                id="btn-copy-bookmarklet"
+                type="button"
+                class="px-2.5 py-1.5 rounded-md font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:bg-stone-200/70 transition"
+              >
+                コードをコピー
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <textarea
+              id="field-paste-extract"
+              rows="2"
+              placeholder="商品ページの「商品名・価格・発売日」周辺だけをドラッグしてコピーし、ここに貼り付けてください"
+              class="flex-1 min-w-0 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+            ></textarea>
             <button
               id="btn-parse-paste-text"
               type="button"
-              class="px-2.5 py-1 rounded-md text-[11px] font-bold text-emerald-900 dark:text-emerald-100 bg-emerald-100/90 dark:bg-emerald-900/80 hover:bg-emerald-200/80 dark:hover:bg-emerald-800 border border-emerald-300 dark:border-emerald-700 transition shrink-0"
+              class="px-2.5 py-2 rounded-lg text-[11px] font-bold text-emerald-900 dark:text-emerald-100 bg-emerald-100/90 dark:bg-emerald-900/80 hover:bg-emerald-200/80 dark:hover:bg-emerald-800 border border-emerald-300 dark:border-emerald-700 transition shrink-0"
             >
-              文面を解析して反映
+              解析
             </button>
           </div>
-          <textarea
-            id="field-paste-extract"
-            rows="2"
-            placeholder="商品ページ上で Ctrl+A → Ctrl+C した文章をここに貼り付けると、自動で解析して上の項目に入力します"
-            class="w-full rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-          ></textarea>
+
+          <!-- 抽出候補のワンクリック切替エリア -->
+          <div id="extract-candidates-box" class="hidden pt-1.5 border-t border-stone-300/70 dark:border-stone-700 space-y-1.5 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-stone-600 dark:text-stone-300">💡 検出された候補（違う場合はタップで切替）</span>
+              <button
+                id="btn-close-candidates"
+                type="button"
+                class="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 px-1"
+              >
+                ✕
+              </button>
+            </div>
+            <div id="extract-candidates-list" class="space-y-1.5"></div>
+          </div>
         </div>
 
         <div>
@@ -3135,11 +3176,33 @@
         else if (/ヨドバシ\.com/.test(text)) shop = 'ヨドバシ.com';
         else if (/BOOTH/.test(text)) shop = 'BOOTH';
 
-        let name = '';
+        const nameCandidates = [];
+        const priceCandidates = [];
+        const dateCandidates = [];
         let publisher = '';
         let series = '';
-        let dateInfo = { expectedMonth: '', confirmedDate: '' };
-        let price = 0;
+
+        const addNameCandidate = (raw) => {
+          const cleaned = cleanProductTitleClient(raw);
+          if (cleaned && cleaned.length >= 3 && !nameCandidates.includes(cleaned)) {
+            nameCandidates.push(cleaned);
+          }
+        };
+
+        const addPriceCandidate = (val) => {
+          const p = Number(val);
+          if (Number.isFinite(p) && p >= 100 && p <= 5000000 && !priceCandidates.includes(p)) {
+            priceCandidates.push(p);
+          }
+        };
+
+        const addDateCandidate = (info) => {
+          if (!info || !info.expectedMonth) return;
+          const exists = dateCandidates.some(
+            (d) => d.expectedMonth === info.expectedMonth && d.confirmedDate === info.confirmedDate
+          );
+          if (!exists) dateCandidates.push(info);
+        };
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
@@ -3147,17 +3210,17 @@
           const next2 = i + 2 < lines.length ? lines[i + 2] : '';
           const combined = `${line} ${next}`;
 
-          // 1. 発売日・お届け予定日
-          if (!dateInfo.expectedMonth) {
-            const amazonRel = line.match(/この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/);
-            if (amazonRel && amazonRel[1]) {
-              dateInfo = normalizeDateFromTextClient(amazonRel[1]);
-            } else if (/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\b/.test(line)) {
-              const m = combined.match(/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\s*[:：]?\s*(.+)$/);
-              if (m && m[1]) {
-                const parsed = normalizeDateFromTextClient(m[1]);
-                if (parsed.expectedMonth) dateInfo = parsed;
-              }
+          // 1. 発売日・お届け予定日（複数候補を収集）
+          const amazonRel = line.match(/この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/);
+          if (amazonRel && amazonRel[1]) {
+            addDateCandidate(normalizeDateFromTextClient(amazonRel[1]));
+          } else if (/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\b/.test(line)) {
+            const m = combined.match(/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\s*[:：]?\s*(.+)$/);
+            if (m && m[1]) addDateCandidate(normalizeDateFromTextClient(m[1]));
+          } else {
+            const inlineDate = line.match(/(20\d{2}\s*[年\/\-]\s*\d{1,2}\s*(?:[月\/\-]\s*\d{1,2}\s*日?|月))/);
+            if (inlineDate && inlineDate[1]) {
+              addDateCandidate(normalizeDateFromTextClient(inlineDate[1]));
             }
           }
 
@@ -3195,51 +3258,31 @@
             }
           }
 
-          // 4. 価格抽出（あみあみ「販売価格」および楽天ブックス等の改行「〇〇円 / （税込）」対応）
-          if (!price && /^(?:販売価格|価格|税込価格)$/.test(line)) {
+          // 4. 価格候補の収集（参考価格・ポイント・送料を除外）
+          if (/^(?:販売価格|価格|税込価格)$/.test(line)) {
             const pm = `${next} ${next2}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
-            if (pm && pm[1]) {
-              price = Number(pm[1].replace(/,/g, '')) || 0;
-            }
+            if (pm && pm[1]) addPriceCandidate(pm[1].replace(/,/g, ''));
           }
-          if (!price && !/参考小売価格|参考価格|定価|ポイント|送料|クーポン/.test(line)) {
+          if (!/参考小売価格|参考価格|定価|ポイント|送料|クーポン/.test(line)) {
             const tax2Line = combined.match(
-              /^([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/
+              /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/
             );
             if (tax2Line && tax2Line[1]) {
-              const p = Number(tax2Line[1].replace(/,/g, ''));
-              if (Number.isFinite(p) && p >= 100 && p <= 5000000) {
-                price = p;
-              }
+              addPriceCandidate(tax2Line[1].replace(/,/g, ''));
+            }
+            const yenMark = line.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/);
+            if (yenMark && yenMark[1]) {
+              addPriceCandidate(yenMark[1].replace(/,/g, ''));
             }
           }
         }
 
-        // 税込価格の汎用抽出（参考小売価格の行を除外）
-        if (!price) {
-          for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-            const next = i + 1 < lines.length ? lines[i + 1] : '';
-            if (/参考小売価格|参考価格|定価|ポイント|送料/.test(line)) continue;
-            const taxM =
-              `${line} ${next}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/) ||
-              line.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*税込/);
-            if (taxM && taxM[1]) {
-              const p = Number(taxM[1].replace(/,/g, ''));
-              if (Number.isFinite(p) && p >= 100 && p <= 5000000) {
-                price = p;
-                break;
-              }
-            }
-          }
-        }
-
-        // 5. 商品名の推測（楽天ブックス等のヘッダー・ナビゲーション・見出し行を除外）
+        // 5. 商品名候補の収集
         const ignoreTitleRe =
           /^(?:楽天ブックス|楽天市場|楽天Kobo|Rakuten|スーパーDEAL|電子書籍|DVD・ブルーレイ|PCソフト・周辺機器|バーゲン本|お買い物マラソン|楽天スーパーSALE|送料無料|予約受付中|ご注文できない商品|再入荷のお知らせ|あみあみ|アニメイト|Amazon\.co\.jp|ホーム|トップ|メニュー|検索|ログイン|新規会員登録|会員情報|購入履歴|カート|お気に入り|買い物かご|閲覧履歴|ヘルプ|マイページ|予約注文する|お気に入りに追加|参考小売価格|参考価格|販売価格|税込価格|ポイント|販売ステータス|購入制限|備考|商品情報|商品の説明|商品詳細|商品説明|仕様|基本情報|商品コード|JANコード|JAN|インストアコード|発売日|発売予定日|発売時期|ブランド名|シリーズ名|原作名|キャラ名|造形師|関連作品|販売元|発売元|出版社|著者|対応機種|対応機種等|レビュー|カスタマーレビュー|みんなのレビュー|無料配送|お届け|在庫状況|数量|シェア|ツイート|LINE|この商品を見た人は|関連商品|キャンペーン)/;
 
         const isCandidateTitleLine = (line) => {
-          if (line.length < 4 || line.length > 180) return false;
+          if (line.length < 3 || line.length > 180) return false;
           if (ignoreTitleRe.test(line)) return false;
           if (/^[>＞\/｜|・\-\s\d,円()（）:：]+$/.test(line)) return false;
           if (/のストアを表示$/.test(line)) return false;
@@ -3249,48 +3292,137 @@
           return true;
         };
 
-        // 楽天ブックス等の場合、「商品情報」セクション直後の行が正式商品名になっていることが多い
         for (let i = 0; i < lines.length - 1; i++) {
           if (/^(?:商品情報|基本情報)$/.test(lines[i])) {
             for (let j = i + 1; j <= Math.min(i + 4, lines.length - 1); j++) {
               if (isCandidateTitleLine(lines[j]) && !/^(?:発売日|販売元|発売元|メーカー|関連作品|JAN|対応機種)/.test(lines[j])) {
-                name = cleanProductTitleClient(lines[j]);
-                break;
+                addNameCandidate(lines[j]);
               }
             }
-            if (name) break;
           }
         }
 
-        // フィギュア・グッズ系キーワードを含む行を優先検索
-        if (!name) {
-          for (const line of lines) {
-            if (!isCandidateTitleLine(line)) continue;
-            if (
-              /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻|限定特典)/i.test(
-                line
-              )
-            ) {
-              name = cleanProductTitleClient(line);
-              break;
-            }
+        for (const line of lines) {
+          if (!isCandidateTitleLine(line)) continue;
+          if (
+            /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻|限定特典)/i.test(
+              line
+            )
+          ) {
+            addNameCandidate(line);
           }
         }
 
-        // それでも見つからない場合は、最初に見つかった妥当なタイトル行を採用
-        if (!name) {
-          for (const line of lines) {
-            if (isCandidateTitleLine(line) && line.length >= 6) {
-              name = cleanProductTitleClient(line);
-              break;
-            }
+        for (const line of lines) {
+          if (isCandidateTitleLine(line) && line.length >= 4) {
+            addNameCandidate(line);
           }
+          if (nameCandidates.length >= 5) break;
         }
 
         const maker =
           publisher && series && publisher !== series ? `${publisher} / ${series}` : publisher || series;
+        const primaryDate = dateCandidates[0] || { expectedMonth: '', confirmedDate: '' };
 
-        return { shop, name, maker, expectedMonth: dateInfo.expectedMonth, confirmedDate: dateInfo.confirmedDate, price };
+        return {
+          shop,
+          name: nameCandidates[0] || '',
+          nameCandidates: nameCandidates.slice(0, 5),
+          maker,
+          expectedMonth: primaryDate.expectedMonth,
+          confirmedDate: primaryDate.confirmedDate,
+          dateCandidates: dateCandidates.slice(0, 4),
+          price: priceCandidates[0] || 0,
+          priceCandidates: priceCandidates.slice(0, 5),
+        };
+      }
+
+      function renderExtractionCandidates(parsed) {
+        const box = document.getElementById('extract-candidates-box');
+        const list = document.getElementById('extract-candidates-list');
+        if (!box || !list) return;
+
+        const hasMultiple =
+          (parsed.nameCandidates && parsed.nameCandidates.length > 1) ||
+          (parsed.priceCandidates && parsed.priceCandidates.length > 1) ||
+          (parsed.dateCandidates && parsed.dateCandidates.length > 1);
+
+        if (!hasMultiple) {
+          box.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+
+        let html = '';
+        if (parsed.nameCandidates && parsed.nameCandidates.length > 1) {
+          html += `
+            <div class="space-y-1">
+              <div class="text-[10px] font-bold text-stone-500 dark:text-stone-400">商品名候補：</div>
+              <div class="flex flex-wrap gap-1">
+                ${parsed.nameCandidates
+                  .map(
+                    (cand) => `
+                  <button
+                    type="button"
+                    data-action="apply-cand-name"
+                    data-val="${escapeHtml(cand)}"
+                    class="max-w-full truncate px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 text-[11px]"
+                    title="${escapeHtml(cand)}"
+                  >
+                    ${escapeHtml(cand)}
+                  </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>`;
+        }
+
+        if (parsed.priceCandidates && parsed.priceCandidates.length > 1) {
+          html += `
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">金額候補：</span>
+              ${parsed.priceCandidates
+                .map(
+                  (p) => `
+                <button
+                  type="button"
+                  data-action="apply-cand-price"
+                  data-val="${p}"
+                  class="px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 font-bold tabular-nums text-[11px]"
+                >
+                  ${formatYen(p)}
+                </button>`
+                )
+                .join('')}
+            </div>`;
+        }
+
+        if (parsed.dateCandidates && parsed.dateCandidates.length > 1) {
+          html += `
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">日付候補：</span>
+              ${parsed.dateCandidates
+                .map((d) => {
+                  const label = d.confirmedDate
+                    ? d.confirmedDate.replace(/-/g, '/')
+                    : `${d.expectedMonth.replace('-', '年')}月`;
+                  return `
+                    <button
+                      type="button"
+                      data-action="apply-cand-date"
+                      data-ym="${escapeHtml(d.expectedMonth)}"
+                      data-date="${escapeHtml(d.confirmedDate)}"
+                      class="px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 font-bold tabular-nums text-[11px]"
+                    >
+                      ${escapeHtml(label)}
+                    </button>`;
+                })
+                .join('')}
+            </div>`;
+        }
+
+        list.innerHTML = html;
+        box.classList.remove('hidden');
       }
 
       function applyParsedTextToForm(rawText) {
@@ -3331,12 +3463,92 @@
 
         const pasteBox = document.getElementById('field-paste-extract');
         if (pasteBox) pasteBox.value = '';
+        renderExtractionCandidates(parsed);
 
         if (filled.length > 0) {
-          showToast(`貼り付けた文面から「${filled.join('・')}」を自動入力しました`, 'success');
+          showToast(`コピー内容から「${filled.join('・')}」を自動入力しました`, 'success');
         } else {
-          showToast('文面から該当項目を検出できませんでした（手動で入力してください）', 'warning');
+          showToast('該当項目を検出できませんでした（手動で入力してください）', 'warning');
         }
+      }
+
+      function buildBookmarkletCode() {
+        const appBaseUrl = `${window.location.origin}${window.location.pathname}`;
+        const fn = function (destUrl) {
+          try {
+            var sel = window.getSelection ? String(window.getSelection()).trim() : '';
+            var h1El = document.querySelector('h1');
+            var h1 = h1El ? h1El.innerText.replace(/\s+/g, ' ').trim() : '';
+            var ogTitle = '';
+            var metaOg = document.querySelector('meta[property="og:title"]');
+            if (metaOg && metaOg.content) ogTitle = metaOg.content.trim();
+            var title = h1 || ogTitle || document.title || '';
+            var bodySnippet = sel || (document.body ? document.body.innerText.slice(0, 4000) : '');
+            var payload = JSON.stringify({
+              u: location.href,
+              t: title,
+              s: bodySnippet
+            });
+            window.open(destUrl + '#import=' + encodeURIComponent(payload), '_blank');
+          } catch (e) {
+            window.open(destUrl, '_blank');
+          }
+        };
+        return `javascript:(${fn.toString()})(${JSON.stringify(appBaseUrl)});`;
+      }
+
+      function initBookmarkletUi() {
+        const code = buildBookmarkletCode();
+        const linkEl = document.getElementById('bookmarklet-link');
+        if (linkEl) {
+          linkEl.setAttribute('href', code);
+        }
+      }
+
+      function checkIncomingBookmarkletImport() {
+        try {
+          const hash = window.location.hash || '';
+          if (!hash.startsWith('#import=')) return;
+          const rawJson = decodeURIComponent(hash.slice('#import='.length));
+          const data = JSON.parse(rawJson);
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+
+          openItemModal(null);
+          if (data.u) {
+            const safeUrl = sanitizeUrl(data.u);
+            if (safeUrl) {
+              document.getElementById('field-order-url').value = safeUrl;
+              updateFieldUrlPreview();
+              const shop = detectShopNameFromUrl(safeUrl);
+              if (shop) syncShopSelectOptions(shop);
+            }
+          }
+
+          const combinedSource = [data.t || '', data.s || ''].filter(Boolean).join('\n');
+          if (combinedSource) {
+            const parsed = parsePastedPageText(combinedSource);
+            if (data.t) {
+              const cleanDirectTitle = cleanProductTitleClient(data.t);
+              if (cleanDirectTitle) {
+                parsed.name = cleanDirectTitle;
+                if (!parsed.nameCandidates.includes(cleanDirectTitle)) {
+                  parsed.nameCandidates.unshift(cleanDirectTitle);
+                }
+              }
+            }
+            if (parsed.shop) syncShopSelectOptions(parsed.shop);
+            if (parsed.name) document.getElementById('field-name').value = parsed.name;
+            if (parsed.maker) document.getElementById('field-maker').value = parsed.maker;
+            if (parsed.expectedMonth) document.getElementById('field-expected-month').value = parsed.expectedMonth;
+            if (parsed.confirmedDate) document.getElementById('field-confirmed-date').value = parsed.confirmedDate;
+            if (parsed.price > 0) {
+              document.getElementById('field-price').value = parsed.price;
+              updateSubtotalPreview();
+            }
+            renderExtractionCandidates(parsed);
+            showToast('閲覧中の商品ページから自動入力しました！内容を確認して保存してください', 'success');
+          }
+        } catch (e) {}
       }
 
       async function handleFetchUrlMetadata() {
@@ -3936,31 +4148,18 @@
         document.getElementById('btn-add-google-cal')?.addEventListener('click', openGoogleCalendarForCurrentItem);
         document.getElementById('btn-fetch-url-meta')?.addEventListener('click', handleFetchUrlMetadata);
 
-        const pasteExtractEl = document.getElementById('field-paste-extract');
-        document.getElementById('btn-parse-paste-text')?.addEventListener('click', () => {
-          applyParsedTextToForm(pasteExtractEl ? pasteExtractEl.value : '');
-        });
-        pasteExtractEl?.addEventListener('paste', (e) => {
-          const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
-          if (pasted) {
-            e.preventDefault();
-            applyParsedTextToForm(pasted);
-          }
-        });
-
         document.getElementById('field-shop-select')?.addEventListener('change', (e) => {
-          const wrap = document.getElementById('field-shop-custom-wrap');
-          if (wrap) wrap.classList.toggle('hidden', e.target.value !== 'その他');
-        });
-        document.getElementById('btn-clear-confirmed-date')?.addEventListener('click', () => {
-          const inp = document.getElementById('field-confirmed-date');
-          if (inp) inp.value = '';
+          const customWrap = document.getElementById('field-shop-custom-wrap');
+          if (customWrap) customWrap.classList.toggle('hidden', e.target.value !== 'その他');
         });
         document.getElementById('field-price')?.addEventListener('input', updateSubtotalPreview);
         document.getElementById('field-quantity')?.addEventListener('input', updateSubtotalPreview);
         document.getElementById('field-order-url')?.addEventListener('input', updateFieldUrlPreview);
+        document.getElementById('btn-clear-confirmed-date')?.addEventListener('click', () => {
+          const dateEl = document.getElementById('field-confirmed-date');
+          if (dateEl) dateEl.value = '';
+        });
 
-        // 削除確認フロー
         document.getElementById('btn-delete-trigger')?.addEventListener('click', () => {
           document.getElementById('delete-confirm-box')?.classList.remove('hidden');
         });
@@ -3977,47 +4176,132 @@
           await persistAllChanges();
         });
 
-        // カレンダー・リスト・サイドバー・日別詳細のイベント委譲
-        document.body.addEventListener('click', async (e) => {
-          const target = e.target.closest('[data-action]');
-          if (!target) return;
-          const action = target.dataset.action;
+        // カレンダー・リスト・サイドバー・日別詳細の委譲クリックイベント
+        const handleItemActionDelegation = async (e) => {
+          const actionBtn = e.target.closest('[data-action]');
+          if (!actionBtn) return;
+          const act = actionBtn.dataset.action;
+          const id = actionBtn.dataset.id;
+          const dateStr = actionBtn.dataset.date;
 
-          if (action === 'edit-item') {
-            const item = state.items.find((it) => it.id === target.dataset.id);
-            if (item) {
+          if (act === 'edit-item' && id) {
+            const target = state.items.find((it) => it.id === id);
+            if (target) {
               closeDayDetailModal();
-              openItemModal(item);
+              openItemModal(target);
             }
-          } else if (action === 'open-day-detail') {
-            openDayDetailModal(target.dataset.date);
-          } else if (action === 'add-on-date') {
-            openItemModal(null, target.dataset.date);
-          } else if (action === 'toggle-complete') {
-            const item = state.items.find((it) => it.id === target.dataset.id);
-            if (item) {
-              item.status = item.status === '受取完了' ? '予約済み' : '受取完了';
-              item.updatedAt = new Date().toISOString();
+          } else if (act === 'add-on-date' && dateStr) {
+            openItemModal(null, dateStr);
+          } else if (act === 'open-day-detail' && dateStr) {
+            openDayDetailModal(dateStr);
+          } else if (act === 'toggle-complete' && id) {
+            const target = state.items.find((it) => it.id === id);
+            if (target) {
+              target.status = target.status === '受取完了' ? '予約済み' : '受取完了';
+              target.updatedAt = new Date().toISOString();
               renderAll();
               if (state.selectedDayDate && !document.getElementById('day-detail-modal')?.classList.contains('hidden')) {
                 openDayDetailModal(state.selectedDayDate);
               }
-              showToast(item.status === '受取完了' ? '「受取完了」にしました' : '「予約済み」に戻しました', 'success');
               await persistAllChanges();
             }
-          } else if (action === 'confirm-date') {
-            const card = target.closest('div.p-3');
+          } else if (act === 'confirm-date' && id) {
+            const card = actionBtn.closest('div');
             const dateInput = card ? card.querySelector('input[type="date"]') : null;
-            const dateVal = dateInput ? dateInput.value : '';
-            const item = state.items.find((it) => it.id === target.dataset.id);
-            if (item && dateVal) {
-              item.confirmedDate = dateVal;
-              item.expectedMonth = dateVal.slice(0, 7);
-              item.updatedAt = new Date().toISOString();
+            const chosenDate = dateInput ? dateInput.value : '';
+            if (!chosenDate) {
+              showToast('確定日を選択してください', 'warning');
+              return;
+            }
+            const target = state.items.find((it) => it.id === id);
+            if (target) {
+              target.confirmedDate = chosenDate;
+              target.expectedMonth = chosenDate.slice(0, 7);
+              target.updatedAt = new Date().toISOString();
+              const [y, m] = chosenDate.split('-').map(Number);
+              state.currentYear = y;
+              state.currentMonth = m;
               renderAll();
-              showToast(`${dateVal.replace(/-/g, '/')} に到着日を確定しました`, 'success');
+              showToast(`${y}年${m}月${Number(chosenDate.slice(8, 10))}日に確定しました`, 'success');
               await persistAllChanges();
             }
+          }
+        };
+
+        document.getElementById('calendar-grid')?.addEventListener('click', handleItemActionDelegation);
+        document.getElementById('view-list-container')?.addEventListener('click', handleItemActionDelegation);
+        document.getElementById('undecided-list')?.addEventListener('click', handleItemActionDelegation);
+        document.getElementById('day-detail-list')?.addEventListener('click', handleItemActionDelegation);
+
+        const pasteExtractEl = document.getElementById('field-paste-extract');
+        document.getElementById('btn-parse-paste-text')?.addEventListener('click', () => {
+          applyParsedTextToForm(pasteExtractEl ? pasteExtractEl.value : '');
+        });
+        pasteExtractEl?.addEventListener('paste', (e) => {
+          const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+          if (pasted) {
+            e.preventDefault();
+            applyParsedTextToForm(pasted);
+          }
+        });
+
+        document.getElementById('btn-paste-clipboard-direct')?.addEventListener('click', async () => {
+          try {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              const clipText = await navigator.clipboard.readText();
+              if (clipText && clipText.trim()) {
+                applyParsedTextToForm(clipText);
+                return;
+              }
+            }
+          } catch (e) {}
+          if (pasteExtractEl) {
+            pasteExtractEl.focus();
+            showToast('下の入力欄に貼り付け（Ctrl+V / 長押しペースト）してください', 'info');
+          }
+        });
+
+        document.getElementById('btn-toggle-bookmarklet-guide')?.addEventListener('click', () => {
+          const box = document.getElementById('bookmarklet-guide-box');
+          if (box) box.classList.toggle('hidden');
+        });
+
+        document.getElementById('btn-copy-bookmarklet')?.addEventListener('click', () => {
+          const code = buildBookmarkletCode();
+          const temp = document.createElement('textarea');
+          temp.value = code;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          try {
+            document.execCommand('copy');
+            showToast('ブックマークレットのコードをコピーしました。ブラウザのお気に入りURL欄に貼り付けて登録してください', 'success');
+          } catch (e) {
+            showToast('コピーに失敗しました', 'error');
+          }
+          temp.remove();
+        });
+
+        document.getElementById('btn-close-candidates')?.addEventListener('click', () => {
+          document.getElementById('extract-candidates-box')?.classList.add('hidden');
+        });
+
+        document.getElementById('extract-candidates-list')?.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const act = btn.dataset.action;
+          if (act === 'apply-cand-name') {
+            document.getElementById('field-name').value = btn.dataset.val || '';
+            showToast('商品名候補を反映しました', 'info');
+          } else if (act === 'apply-cand-price') {
+            document.getElementById('field-price').value = Number(btn.dataset.val) || 0;
+            updateSubtotalPreview();
+            showToast('金額候補を反映しました', 'info');
+          } else if (act === 'apply-cand-date') {
+            if (btn.dataset.ym) document.getElementById('field-expected-month').value = btn.dataset.ym;
+            document.getElementById('field-confirmed-date').value = btn.dataset.date || '';
+            showToast('日付候補を反映しました', 'info');
           }
         });
 
@@ -4211,9 +4495,11 @@
       async function initApp() {
         state.shops = loadLocalShops();
         state.items = loadLocalItems();
+        initBookmarkletUi();
         bindEvents();
         renderAll();
         updateSyncIndicator('local');
+        checkIncomingBookmarkletImport();
 
         if (isDriveLinkedBefore()) {
           // GISライブラリ読み込み完了を待ってからサイレント再接続を試行
