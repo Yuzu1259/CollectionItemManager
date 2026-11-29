@@ -573,7 +573,16 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <span>設定</span>
+          <span class="hidden sm:inline">設定</span>
+        </button>
+
+        <button
+          id="btn-quick-clipboard-new"
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-sm text-xs sm:text-sm font-bold text-indigo-950 dark:text-amber-100 bg-amber-200/90 hover:bg-amber-300 dark:bg-amber-700/80 dark:hover:bg-amber-600 border border-amber-400/80 dark:border-amber-500/50 shadow-2xs transition"
+          title="コピー中の商品URLまたはページ文章から1タップで自動登録"
+        >
+          <span>⚡ コピーから登録</span>
         </button>
 
         <button
@@ -984,6 +993,89 @@
       <form id="item-form" class="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
         <input type="hidden" id="field-id" />
 
+        <!-- かんたん自動入力パネル（フォーム最上部へ集約） -->
+        <div class="p-3 rounded-xl bg-indigo-50/75 dark:bg-indigo-950/35 border border-indigo-200/90 dark:border-indigo-800/70 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
+              <span>⚡ かんたん自動入力</span>
+              <span class="text-[10px] font-normal text-stone-600 dark:text-stone-400">（URLでも文章でもOK）</span>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btn-paste-clipboard-direct"
+                type="button"
+                class="px-2.5 py-1 rounded-md text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-500 shadow-2xs transition"
+              >
+                📋 コピー内容を自動反映
+              </button>
+              <button
+                id="btn-toggle-bookmarklet-guide"
+                type="button"
+                class="px-2 py-1 rounded-md text-[11px] font-semibold text-stone-700 dark:text-stone-200 bg-white/90 dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:bg-stone-100 transition"
+              >
+                🔖 1クリック取込
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input
+              id="field-smart-input"
+              type="text"
+              placeholder="ここに商品URL または コピーした商品情報を貼り付け（貼るだけで自動解析）"
+              class="flex-1 min-w-0 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            />
+            <button
+              id="btn-smart-input-run"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-900 dark:text-indigo-100 bg-indigo-100 dark:bg-indigo-900/90 hover:bg-indigo-200 border border-indigo-300 dark:border-indigo-700 shrink-0 transition"
+            >
+              反映
+            </button>
+          </div>
+
+          <!-- ブックマークレット案内パネル（開閉式） -->
+          <div id="bookmarklet-guide-box" class="hidden p-2.5 rounded-lg bg-white/95 dark:bg-stone-900/95 border border-indigo-200 dark:border-indigo-800 space-y-2 text-[11px] text-stone-700 dark:text-stone-200">
+            <div class="font-bold text-indigo-800 dark:text-indigo-300">
+              ★ ブラウザのブックマークから1クリックで取り込む方法
+            </div>
+            <p class="leading-relaxed text-stone-600 dark:text-stone-300">
+              下のボタンをブックマークバーへドラッグ（スマホはコードをコピーしてブックマーク登録）すると、商品ページを見ながら押すだけで自動入力されます。
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <a
+                id="bookmarklet-link"
+                href="#"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md font-bold text-white bg-gradient-to-r from-[#8068ff] to-[#5c50dc] shadow-2xs cursor-grab"
+              >
+                📦 お届けものへ登録
+              </a>
+              <button
+                id="btn-copy-bookmarklet"
+                type="button"
+                class="px-2.5 py-1.5 rounded-md font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:bg-stone-200/70 transition"
+              >
+                コードをコピー
+              </button>
+            </div>
+          </div>
+
+          <!-- 抽出候補のワンクリック切替エリア -->
+          <div id="extract-candidates-box" class="hidden pt-1.5 border-t border-indigo-200/70 dark:border-indigo-800/70 space-y-1.5 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-stone-600 dark:text-stone-300">💡 他の候補（違う場合はタップで切替）</span>
+              <button
+                id="btn-close-candidates"
+                type="button"
+                class="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 px-1"
+              >
+                ✕
+              </button>
+            </div>
+            <div id="extract-candidates-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+
         <div>
           <label for="field-name" class="block text-sm font-semibold text-stone-700 dark:text-stone-200 mb-1">
             商品名 <span class="text-[#B83A2D]">*</span>
@@ -1159,104 +1251,17 @@
             <input
               id="field-order-url"
               type="url"
-              placeholder="https://...（通販サイトの商品ページURL）"
+              placeholder="https://...（URLを貼ると自動で商品情報を取得します）"
               class="flex-1 min-w-0 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3.5 py-2 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-[#243B55]/30 focus:border-[#243B55]"
             />
             <button
               id="btn-fetch-url-meta"
               type="button"
               class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-bold text-indigo-900 dark:text-indigo-100 bg-indigo-100/90 dark:bg-indigo-900/80 hover:bg-indigo-200/80 dark:hover:bg-indigo-800 border border-indigo-300 dark:border-indigo-700 shrink-0 transition"
-              title="商品ページURLから商品名・発売日・価格・メーカーを自動取得"
+              title="商品ページURLから商品名・発売日・価格・メーカーを再取得"
             >
-              <span>✨ 自動取得</span>
+              <span>✨ 再取得</span>
             </button>
-          </div>
-          <p class="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
-            ※各通販サイトの商品URLを貼って「✨ 自動取得」を押すと、商品名・発売日・価格・メーカー・ショップを自動入力します。
-          </p>
-        </div>
-
-        <div class="p-3 rounded-lg bg-[#F2EFE6]/90 dark:bg-stone-800/70 border border-stone-300/80 dark:border-stone-700 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <label for="field-paste-extract" class="text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1">
-              <span>📋 選択テキスト貼付 / ブックマークレット</span>
-            </label>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                id="btn-paste-clipboard-direct"
-                type="button"
-                class="px-2.5 py-1 rounded-md text-[11px] font-bold text-white bg-emerald-700 hover:bg-emerald-600 transition"
-                title="コピー済みのテキストをワンタップで貼り付けて解析"
-              >
-                📋 クリップボードから貼付
-              </button>
-              <button
-                id="btn-toggle-bookmarklet-guide"
-                type="button"
-                class="px-2 py-1 rounded-md text-[11px] font-bold text-indigo-800 dark:text-indigo-200 bg-indigo-100/90 dark:bg-indigo-950/80 hover:bg-indigo-200/80 border border-indigo-300 dark:border-indigo-700 transition"
-                title="通販サイトから1クリックで取り込むブックマークレットを表示"
-              >
-                🔖 1クリック取込ボタン
-              </button>
-            </div>
-          </div>
-
-          <!-- ブックマークレット案内パネル（開閉式） -->
-          <div id="bookmarklet-guide-box" class="hidden p-2.5 rounded-lg bg-white/95 dark:bg-stone-900/95 border border-indigo-200 dark:border-indigo-800 space-y-2 text-[11px] text-stone-700 dark:text-stone-200">
-            <div class="font-bold text-indigo-800 dark:text-indigo-300">
-              ★ 一番ミスがない方法：ブラウザのブックマークから直接取り込む
-            </div>
-            <p class="leading-relaxed text-stone-600 dark:text-stone-300">
-              下のボタンをブラウザの<strong>ブックマークバーへドラッグ＆ドロップ</strong>（スマホの場合はURLをコピーしてブックマーク登録）しておくと、通販サイトの商品ページを見ながら押すだけで自動入力できます。
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <a
-                id="bookmarklet-link"
-                href="#"
-                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md font-bold text-white bg-gradient-to-r from-[#8068ff] to-[#5c50dc] shadow-2xs cursor-grab"
-                title="ブックマークバーへドラッグしてください"
-              >
-                📦 お届けものへ登録
-              </a>
-              <button
-                id="btn-copy-bookmarklet"
-                type="button"
-                class="px-2.5 py-1.5 rounded-md font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:bg-stone-200/70 transition"
-              >
-                コードをコピー
-              </button>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-1.5">
-            <textarea
-              id="field-paste-extract"
-              rows="2"
-              placeholder="商品ページの「商品名・価格・発売日」周辺だけをドラッグしてコピーし、ここに貼り付けてください"
-              class="flex-1 min-w-0 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-            ></textarea>
-            <button
-              id="btn-parse-paste-text"
-              type="button"
-              class="px-2.5 py-2 rounded-lg text-[11px] font-bold text-emerald-900 dark:text-emerald-100 bg-emerald-100/90 dark:bg-emerald-900/80 hover:bg-emerald-200/80 dark:hover:bg-emerald-800 border border-emerald-300 dark:border-emerald-700 transition shrink-0"
-            >
-              解析
-            </button>
-          </div>
-
-          <!-- 抽出候補のワンクリック切替エリア -->
-          <div id="extract-candidates-box" class="hidden pt-1.5 border-t border-stone-300/70 dark:border-stone-700 space-y-1.5 text-[11px]">
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-stone-600 dark:text-stone-300">💡 検出された候補（違う場合はタップで切替）</span>
-              <button
-                id="btn-close-candidates"
-                type="button"
-                class="text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 px-1"
-              >
-                ✕
-              </button>
-            </div>
-            <div id="extract-candidates-list" class="space-y-1.5"></div>
           </div>
         </div>
 
@@ -3383,14 +3388,14 @@
               <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">金額候補：</span>
               ${parsed.priceCandidates
                 .map(
-                  (p) => `
+                  (priceVal) => `
                 <button
                   type="button"
                   data-action="apply-cand-price"
-                  data-val="${p}"
-                  class="px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 font-bold tabular-nums text-[11px]"
+                  data-val="${priceVal}"
+                  class="px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 text-[11px] tabular-nums"
                 >
-                  ${formatYen(p)}
+                  ${formatYen(priceVal)}
                 </button>`
                 )
                 .join('')}
@@ -3402,17 +3407,17 @@
             <div class="flex flex-wrap items-center gap-1">
               <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">日付候補：</span>
               ${parsed.dateCandidates
-                .map((d) => {
-                  const label = d.confirmedDate
-                    ? d.confirmedDate.replace(/-/g, '/')
-                    : `${d.expectedMonth.replace('-', '年')}月`;
+                .map((dInfo) => {
+                  const label = dInfo.confirmedDate
+                    ? dInfo.confirmedDate.replace(/-/g, '/')
+                    : `${dInfo.expectedMonth.replace('-', '年')}月`;
                   return `
                     <button
                       type="button"
                       data-action="apply-cand-date"
-                      data-ym="${escapeHtml(d.expectedMonth)}"
-                      data-date="${escapeHtml(d.confirmedDate)}"
-                      class="px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 font-bold tabular-nums text-[11px]"
+                      data-ym="${escapeHtml(dInfo.expectedMonth)}"
+                      data-date="${escapeHtml(dInfo.confirmedDate)}"
+                      class="px-2 py-0.5 rounded bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-600 hover:border-indigo-500 text-stone-800 dark:text-stone-100 text-[11px] tabular-nums"
                     >
                       ${escapeHtml(label)}
                     </button>`;
@@ -3426,13 +3431,7 @@
       }
 
       function applyParsedTextToForm(rawText) {
-        const trimmed = String(rawText || '').trim();
-        if (!trimmed) {
-          showToast('商品ページの文章をコピーして貼り付けてください', 'warning');
-          return;
-        }
-
-        const parsed = parsePastedPageText(trimmed);
+        const parsed = parsePastedPageText(rawText);
         const filled = [];
 
         if (parsed.shop) {
@@ -3461,7 +3460,7 @@
           filled.push('単価');
         }
 
-        const pasteBox = document.getElementById('field-paste-extract');
+        const pasteBox = document.getElementById('field-smart-input');
         if (pasteBox) pasteBox.value = '';
         renderExtractionCandidates(parsed);
 
@@ -3470,6 +3469,87 @@
         } else {
           showToast('該当項目を検出できませんでした（手動で入力してください）', 'warning');
         }
+      }
+
+      async function handleSmartAutoInput(rawInput) {
+        const text = String(rawInput || '').trim();
+        if (!text) {
+          showToast('URLまたはコピーしたテキストを入力してください', 'warning');
+          return;
+        }
+
+        // 1行目がURLのみ、またはURLを含む短いテキストならURL自動取得を実行
+        const urlOnlyMatch = text.match(/^(https?:\/\/[^\s]+)$/i);
+        if (urlOnlyMatch) {
+          const urlInput = document.getElementById('field-order-url');
+          if (urlInput) {
+            urlInput.value = urlOnlyMatch[1];
+            updateFieldUrlPreview();
+          }
+          const smartInput = document.getElementById('field-smart-input');
+          if (smartInput) smartInput.value = '';
+          await handleFetchUrlMetadata();
+          return;
+        }
+
+        // 文章中にURLが含まれていればURL欄にもセットしつつテキスト解析を実行
+        const embeddedUrl = text.match(/https?:\/\/[^\s"'<>]+/i);
+        if (embeddedUrl) {
+          const safe = sanitizeUrl(embeddedUrl[0]);
+          const urlInput = document.getElementById('field-order-url');
+          if (safe && urlInput && !urlInput.value.trim()) {
+            urlInput.value = safe;
+            updateFieldUrlPreview();
+          }
+        }
+
+        applyParsedTextToForm(text);
+      }
+
+      async function openModalFromClipboard() {
+        openItemModal(null);
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clipText = await navigator.clipboard.readText();
+            if (clipText && clipText.trim()) {
+              await handleSmartAutoInput(clipText.trim());
+              return;
+            }
+          }
+        } catch (e) {}
+        const smartInput = document.getElementById('field-smart-input');
+        if (smartInput) smartInput.focus();
+        showToast('一番上の「かんたん自動入力」欄に貼り付け（Ctrl+V / ペースト）してください', 'info');
+      }
+
+      function checkIncomingUrlQueryParams() {
+        try {
+          const params = new URLSearchParams(window.location.search || '');
+          const qUrl = params.get('url') || '';
+          const qText = params.get('text') || '';
+          const qTitle = params.get('title') || '';
+          if (!qUrl && !qText && !qTitle) return;
+
+          history.replaceState(null, '', window.location.pathname + window.location.hash);
+          openItemModal(null);
+
+          const detectedUrl = sanitizeUrl(qUrl) || sanitizeUrl((qText.match(/https?:\/\/[^\s]+/i) || [])[0] || '');
+          if (detectedUrl && !qTitle && (!qText || qText.trim() === detectedUrl)) {
+            document.getElementById('field-order-url').value = detectedUrl;
+            updateFieldUrlPreview();
+            handleFetchUrlMetadata();
+            return;
+          }
+
+          if (detectedUrl) {
+            document.getElementById('field-order-url').value = detectedUrl;
+            updateFieldUrlPreview();
+          }
+          const combined = [qTitle, qText].filter(Boolean).join('\n');
+          if (combined) {
+            applyParsedTextToForm(combined);
+          }
+        } catch (e) {}
       }
 
       function buildBookmarkletCode() {
@@ -3679,8 +3759,9 @@
           document.getElementById('field-price').value = '';
           document.getElementById('field-quantity').value = 1;
           document.getElementById('field-order-url').value = '';
-          const pasteBox = document.getElementById('field-paste-extract');
+          const pasteBox = document.getElementById('field-smart-input');
           if (pasteBox) pasteBox.value = '';
+          document.getElementById('extract-candidates-box')?.classList.add('hidden');
           document.getElementById('field-memo').value = '';
         }
 
@@ -4140,6 +4221,7 @@
 
         // 新規登録・編集モーダル
         document.getElementById('btn-new-item')?.addEventListener('click', () => openItemModal(null));
+        document.getElementById('btn-quick-clipboard-new')?.addEventListener('click', openModalFromClipboard);
         document.getElementById('btn-close-modal')?.addEventListener('click', closeItemModal);
         document.getElementById('btn-cancel-modal')?.addEventListener('click', closeItemModal);
         document.getElementById('item-form')?.addEventListener('submit', handleItemFormSubmit);
@@ -4147,10 +4229,14 @@
         document.getElementById('btn-duplicate-item')?.addEventListener('click', duplicateCurrentItem);
         document.getElementById('btn-add-google-cal')?.addEventListener('click', openGoogleCalendarForCurrentItem);
         document.getElementById('btn-fetch-url-meta')?.addEventListener('click', handleFetchUrlMetadata);
-
-        document.getElementById('field-shop-select')?.addEventListener('change', (e) => {
-          const customWrap = document.getElementById('field-shop-custom-wrap');
-          if (customWrap) customWrap.classList.toggle('hidden', e.target.value !== 'その他');
+        document.getElementById('field-order-url')?.addEventListener('paste', () => {
+          setTimeout(() => {
+            updateFieldUrlPreview();
+            const val = document.getElementById('field-order-url')?.value || '';
+            if (sanitizeUrl(val)) {
+              handleFetchUrlMetadata();
+            }
+          }, 30);
         });
         document.getElementById('field-price')?.addEventListener('input', updateSubtotalPreview);
         document.getElementById('field-quantity')?.addEventListener('input', updateSubtotalPreview);
@@ -4233,15 +4319,15 @@
         document.getElementById('undecided-list')?.addEventListener('click', handleItemActionDelegation);
         document.getElementById('day-detail-list')?.addEventListener('click', handleItemActionDelegation);
 
-        const pasteExtractEl = document.getElementById('field-paste-extract');
-        document.getElementById('btn-parse-paste-text')?.addEventListener('click', () => {
-          applyParsedTextToForm(pasteExtractEl ? pasteExtractEl.value : '');
+        const smartInputEl = document.getElementById('field-smart-input');
+        document.getElementById('btn-smart-input-run')?.addEventListener('click', () => {
+          handleSmartAutoInput(smartInputEl ? smartInputEl.value : '');
         });
-        pasteExtractEl?.addEventListener('paste', (e) => {
+        smartInputEl?.addEventListener('paste', (e) => {
           const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
           if (pasted) {
             e.preventDefault();
-            applyParsedTextToForm(pasted);
+            handleSmartAutoInput(pasted);
           }
         });
 
@@ -4250,14 +4336,14 @@
             if (navigator.clipboard && navigator.clipboard.readText) {
               const clipText = await navigator.clipboard.readText();
               if (clipText && clipText.trim()) {
-                applyParsedTextToForm(clipText);
+                await handleSmartAutoInput(clipText);
                 return;
               }
             }
           } catch (e) {}
-          if (pasteExtractEl) {
-            pasteExtractEl.focus();
-            showToast('下の入力欄に貼り付け（Ctrl+V / 長押しペースト）してください', 'info');
+          if (smartInputEl) {
+            smartInputEl.focus();
+            showToast('横の入力欄に貼り付け（Ctrl+V / 長押しペースト）してください', 'info');
           }
         });
 
@@ -4500,6 +4586,7 @@
         renderAll();
         updateSyncIndicator('local');
         checkIncomingBookmarkletImport();
+        checkIncomingUrlQueryParams();
 
         if (isDriveLinkedBefore()) {
           // GISライブラリ読み込み完了を待ってからサイレント再接続を試行
