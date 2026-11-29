@@ -193,13 +193,25 @@ function extractJsonLdData(html) {
         result.releaseDate = String(node.releaseDate || node.datePublished).trim();
       }
       if (!result.price && node.offers) {
-        const offers = Array.isArray(node.offers) ? node.offers[0] : node.offers;
-        if (offers && typeof offers === 'object') {
-          const rawP = offers.price ?? offers.lowPrice ?? (offers.priceSpecification && offers.priceSpecification.price);
-          const numP = Math.round(Number(String(rawP || '').replace(/[^\d.]/g, '')));
-          if (Number.isFinite(numP) && numP > 0) {
-            result.price = numP;
+        const offerList = Array.isArray(node.offers) ? node.offers : [node.offers];
+        for (const offer of offerList) {
+          if (!offer || typeof offer !== 'object') continue;
+          const nestedOffers = Array.isArray(offer.offers) ? offer.offers : [offer];
+          for (const subOffer of nestedOffers) {
+            if (!subOffer || typeof subOffer !== 'object') continue;
+            const rawP =
+              subOffer.price ??
+              subOffer.lowPrice ??
+              subOffer.highPrice ??
+              (subOffer.priceSpecification && subOffer.priceSpecification.price);
+            const cleanedP = toHalfWidthDigits(String(rawP || '')).replace(/,/g, '').replace(/[^\d.]/g, '');
+            const numP = Math.round(Number(cleanedP));
+            if (Number.isFinite(numP) && numP >= 100 && numP <= 5000000) {
+              result.price = numP;
+              break;
+            }
           }
+          if (result.price) break;
         }
       }
     }
@@ -778,14 +790,16 @@ function extractFromSpecTables(html) {
   }
 
   const pricePatterns = [
-    /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円\s*(?:<[^>]+>\s*)*(?:\(税込\)|（税込）|税込)/i,
-    /(?:販売価格|価格|税込価格)[\s\S]{0,140}?(?:¥|￥|税込\s*)\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/i,
-    /(?:¥|￥)\s*([1-9]\d{0,2}(?:,\d{3})+)/,
+    /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円\s*(?:<[^>]+>\s*)*(?:[\(（]\s*(?:消費)?税(?:10%|8%|込|込み)?\s*[\)）]|税込)/i,
+    /(?:販売価格|価格|税込価格|通常価格|予約価格)[\s\S]{0,160}?(?:¥|￥|税込\s*)?\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円?/i,
+    /class=["'][^"']*(?:price|Price|amount|Amount)[^"']*["'][^>]*>[\s\S]{0,80}?(?:¥|￥)?\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円?/i,
+    /(?:¥|￥)\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/,
+    /([1-9]\d{0,2}(?:,\d{3})+)\s*円/,
   ];
   for (const re of pricePatterns) {
     const m = html.match(re);
     if (m && m[1]) {
-      const p = Number(m[1].replace(/,/g, ''));
+      const p = Number(toHalfWidthDigits(m[1]).replace(/,/g, ''));
       if (Number.isFinite(p) && p >= 100 && p <= 5000000) {
         price = p;
         break;
