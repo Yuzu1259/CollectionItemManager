@@ -44,21 +44,41 @@ function isAllowedPublicUrl(rawUrl) {
 
 function decodeHtmlBuffer(buffer, contentTypeHeader = '') {
   const ctLower = contentTypeHeader.toLowerCase();
-  let charset = 'utf-8';
+  let charset = '';
 
   if (ctLower.includes('shift_jis') || ctLower.includes('shift-jis') || ctLower.includes('sjis')) {
     charset = 'shift_jis';
-  } else if (ctLower.includes('euc-jp')) {
+  } else if (ctLower.includes('euc-jp') || ctLower.includes('euc_jp')) {
     charset = 'euc-jp';
-  } else {
-    // 先頭2KBをASCIIとして読み取り <meta charset="..."> を確認
-    const headSnippet = new TextDecoder('ascii', { fatal: false }).decode(buffer.slice(0, 2048));
-    const metaMatch = headSnippet.match(/charset=["']?\s*([a-zA-Z0-9\-_]+)/i);
+  } else if (ctLower.includes('utf-8') || ctLower.includes('utf8')) {
+    charset = 'utf-8';
+  }
+
+  if (!charset) {
+    // 先頭4KBをASCIIとして読み取り <meta charset="..."> や content="...; charset=..." を確認
+    const headSnippet = new TextDecoder('ascii', { fatal: false }).decode(buffer.slice(0, 4096));
+    const metaMatch = headSnippet.match(/charset\s*=\s*["']?\s*([a-zA-Z0-9\-_]+)/i);
     if (metaMatch && metaMatch[1]) {
       const detected = metaMatch[1].toLowerCase();
       if (detected.includes('shift') || detected === 'sjis') charset = 'shift_jis';
       else if (detected.includes('euc')) charset = 'euc-jp';
+      else if (detected.includes('utf')) charset = 'utf-8';
     }
+  }
+
+  // 文字コード指定が見つからない場合、UTF-8の置換文字(\uFFFD)発生率でEUC-JP/Shift_JISを自動判定
+  if (!charset) {
+    const utf8Text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+    const invalidCount = (utf8Text.match(/\uFFFD/g) || []).length;
+    if (invalidCount > 5) {
+      const eucText = new TextDecoder('euc-jp', { fatal: false }).decode(buffer);
+      const eucInvalid = (eucText.match(/\uFFFD/g) || []).length;
+      if (eucInvalid < invalidCount) {
+        return eucText;
+      }
+      return new TextDecoder('shift_jis', { fatal: false }).decode(buffer);
+    }
+    return utf8Text;
   }
 
   try {
@@ -108,6 +128,80 @@ const SHOP_RULES = [
 function detectShopName(hostname) {
   const matched = SHOP_RULES.find((rule) => rule.pattern.test(hostname));
   return matched ? matched.name : '';
+}
+
+function extractNameFromUrlPath(parsedUrl) {
+  try {
+    const host = parsedUrl.hostname.toLowerCase();
+    if (host.includes('amazon.co.jp')) {
+      const m = parsedUrl.pathname.match(/^\/([^\/]+)\/(?:dp|gp\/product)\//i);
+      if (m && m[1] && m[1] !== 'dp') {
+        return decodeURIComponent(m[1]).replace(/[-_]+/g, ' ').trim();
+      }
+    }
+  } catch (e) {}
+  return '';
+}
+
+function cleanSiteTitleAndMeta(rawTitle, hostname) {
+  let title = decodeHtmlEntities(rawTitle || '');
+  let extractedMaker = '';
+  const host = (hostname || '').toLowerCase();
+
+  if (!title) return { title: '', extractedMaker: '' };
+
+  if (host.includes('amazon.co.jp')) {
+    title = title
+      .replace(/^Amazon\.co\.jp\s*[:：]\s*/i, '')
+      .replace(/\s*[:：]\s*(?:ホビー|おもちゃ|ゲーム|本|DVD|ミュージック|家電&カメラ|Amazon\.co\.jp).*$/i, '')
+      .trim();
+  } else if (host.includes('books.rakuten.co.jp')) {
+    title = title
+      .replace(/^楽天ブックス\s*[:：]\s*/i, '')
+      .replace(/\s*-\s*[^-]+-\s*\d{13}\s*:\s*(?:本|ゲーム|DVD|CD|グッズ).*$/i, '')
+      .replace(/\s*:\s*(?:本|ゲーム|DVD|CD|グッズ).*$/i, '')
+      .trim();
+  } else if (host.includes('amiami.jp')) {
+    const bracketMaker = title.match(/\[([^\[\]]+)\](?:\s*(?:【[^】]+】|《[^》]+》|\s|- あみあみ.*))*$/);
+    if (bracketMaker && bracketMaker[1] && !/限定特典|送料無料|予約|在庫/.test(bracketMaker[1])) {
+      extractedMaker = bracketMaker[1].trim();
+    }
+    title = title
+      .replace(/\s*-\s*あみあみ.*$/i, '')
+      .replace(/(?:\s*(?:\[[^\[\]]+\]|【[^】]+】|《[^》]+》))+\s*$/g, '')
+      .replace(/^【[^】]+】\s*/g, '')
+      .trim();
+  } else if (host.includes('animate-onlineshop.jp')) {
+    title = title
+      .replace(/^【[^】]+】/, '')
+      .replace(/\s*\|\s*アニメイトオンラインショップ.*$/i, '')
+      .trim();
+  } else if (host.includes('goodsmile.')) {
+    title = title.replace(/\s*\|\s*グッドスマイルカンパニー.*$/i, '').trim();
+  } else if (host.includes('p-bandai.jp')) {
+    title = title.replace(/\s*\|\s*プレミアムバンダイ.*$/i, '').trim();
+  } else if (host.includes('suruga-ya.jp')) {
+    title = title.replace(/^駿河屋\s*-\s*/i, '').trim();
+    const makerMatch = title.match(/[（(]([^()（）]+)[）)]\s*$/);
+    if (makerMatch && makerMatch[1]) {
+      extractedMaker = makerMatch[1].trim();
+      title = title.replace(/[（(][^()（）]+[）)]\s*$/, '').trim();
+    }
+  } else if (host.includes('melonbooks.co.jp')) {
+    const circleMatch = title.match(/[（(]([^()（）]+)[）)]\s*の通販・購入はメロンブックス.*$/i);
+    if (circleMatch && circleMatch[1]) {
+      extractedMaker = circleMatch[1].trim();
+    }
+    title = title.replace(/[（(][^()（）]+[）)]\s*の通販・購入はメロンブックス.*$/i, '').trim();
+  } else if (host.includes('booth.pm')) {
+    const boothMatch = title.match(/^(.+?)\s*-\s*([^-]+)\s*-\s*BOOTH$/i);
+    if (boothMatch) {
+      title = boothMatch[1].trim();
+      extractedMaker = boothMatch[2].trim();
+    }
+  }
+
+  return { title, extractedMaker };
 }
 
 function pad2(n) {
@@ -242,83 +336,255 @@ function extractJsonLdData(html) {
 }
 
 /**
- * URLパス自体から商品名を推測するフォールバック（Amazon等のボット制限時用）
+ * 楽天ブックス専用スペック・価格・タイトルパーサー
  */
-function extractNameFromUrlPath(parsedUrl) {
-  try {
-    const host = parsedUrl.hostname.toLowerCase();
-    if (host.includes('amazon.co.jp')) {
-      const m = parsedUrl.pathname.match(/^\/([^\/]+)\/(?:dp|gp\/product)\//i);
-      if (m && m[1] && m[1] !== 'dp') {
-        return decodeURIComponent(m[1]).replace(/[-_]+/g, ' ').trim();
+function extractRakutenBooksData(html) {
+  const result = {
+    name: '',
+    maker: '',
+    dateInfo: { expectedMonth: '', confirmedDate: '' },
+    price: 0,
+  };
+
+  // 1. 商品タイトル（<h1 id="productTitle"> や og:title から抽出）
+  const h1Match = html.match(/<h1[^>]*id=["']productTitle["'][^>]*>([\s\S]*?)<\/h1>/i);
+  if (h1Match && h1Match[1]) {
+    result.name = stripTags(h1Match[1]);
+  }
+
+  // 2. HTMLタグを改行付きテキストに変換して「項目名 ： 値」を安全に抽出
+  const plainLines = decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, '\n')
+      .replace(/<style[\s\S]*?<\/style>/gi, '\n')
+      .replace(/<\/(?:li|tr|p|div|dd|dt|h[1-6]|br\s*\/?)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((line) => line.replace(/[ \t\u3000]+/g, ' ').trim())
+    .filter(Boolean);
+
+  let publisher = '';
+  let series = '';
+
+  for (let i = 0; i < plainLines.length; i++) {
+    const line = plainLines[i];
+    // 同じ行に「発売日 ： 2026年12月頃」とある場合、または次の行に値がある場合の両方に対応
+    const combined = i + 1 < plainLines.length ? `${line} ${plainLines[i + 1]}` : line;
+
+    if (!result.dateInfo.expectedMonth && /^発売日\b/.test(line)) {
+      const m = combined.match(/^発売日\s*[:：]\s*(.+)$/);
+      if (m && m[1]) {
+        const parsed = normalizeDateString(m[1]);
+        if (parsed.expectedMonth) {
+          result.dateInfo = parsed;
+        }
       }
     }
-  } catch (e) {}
-  return '';
+
+    if (!publisher && /^(?:販売元|発売元|メーカー|出版社)\b/.test(line)) {
+      const m = combined.match(/^(?:販売元|発売元|メーカー|出版社)\s*[:：]\s*([^\n]+)$/);
+      if (m && m[1]) {
+        const val = m[1].split(/\s+(?:関連作品|対応機種|JAN|発売日)\s*[:：]/)[0].trim();
+        if (val && val.length <= 60) {
+          publisher = val;
+        }
+      }
+    }
+
+    if (!series && /^関連作品\b/.test(line)) {
+      const m = combined.match(/^関連作品\s*[:：]\s*([^\n]+)$/);
+      if (m && m[1]) {
+        const val = m[1].split(/\s+(?:販売元|発売元|対応機種|JAN|発売日)\s*[:：]/)[0].trim();
+        if (val && val.length <= 60) {
+          series = val;
+        }
+      }
+    }
+  }
+
+  if (publisher && series && publisher !== series) {
+    result.maker = `${publisher} / ${series}`;
+  } else {
+    result.maker = publisher || series;
+  }
+
+  // 3. 税込販売価格の抽出（参考小売価格の取り消し線ではなく「18,957円（税込）」を最優先）
+  const taxIncludedMatch = html.match(
+    /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円\s*(?:<[^>]+>\s*)*(?:\(\s*税込\s*\)|（\s*税込\s*）)/i
+  );
+  if (taxIncludedMatch && taxIncludedMatch[1]) {
+    const p = Number(taxIncludedMatch[1].replace(/,/g, ''));
+    if (Number.isFinite(p) && p > 0) {
+      result.price = p;
+    }
+  }
+
+  return result;
 }
 
 /**
- * サイトごとの余分な接頭辞・接尾辞を除去し、タイトル内のメーカー情報も抽出する
+ * Amazon.co.jp 専用パーサー（商品名・ブランドストア・発売予定日・税込価格）
  */
-function cleanSiteTitleAndMeta(rawTitle, hostname) {
-  let title = decodeHtmlEntities(rawTitle);
-  let extractedMaker = '';
-  const h = hostname.toLowerCase();
+function extractAmazonData(html, parsedUrl) {
+  const result = {
+    name: '',
+    maker: '',
+    dateInfo: { expectedMonth: '', confirmedDate: '' },
+    price: 0,
+  };
 
-  if (h.includes('books.rakuten.co.jp')) {
-    title = title
-      .replace(/^楽天ブックス\s*[:：]\s*/i, '')
-      .replace(/\s*[-－]\s*\d{8,14}\s*[:：]\s*[^:：]+$/i, '')
-      .replace(/\s*[:：]\s*(本|ゲーム|DVD|ブルーレイ|CD|グッズ|ホビー)$/i, '');
-  } else if (h.includes('rakuten.co.jp')) {
-    title = title.replace(/^【楽天市場】\s*/i, '').replace(/\s*[:：]\s*[^:：]+$/, '');
-  } else if (h.includes('amiami.jp')) {
-    title = title.replace(/\s*[\|｜]\s*あみあみ.*$/i, '');
-  } else if (h.includes('animate-onlineshop.jp')) {
-    title = title
-      .replace(/^【[^】]+】\s*/, '')
-      .replace(/\s*[\|｜]\s*アニメイト.*$/i, '');
-  } else if (h.includes('amazon.co.jp')) {
-    title = title
-      .replace(/^Amazon\.co\.jp\s*[:：]\s*/i, '')
-      .replace(/\s*[:：]\s*(ホビー|おもちゃ|ゲーム|本|ミュージック|DVD|アニメ|家電＆カメラ).*$/i, '');
-  } else if (h.includes('goodsmile.')) {
-    title = title.replace(/\s*[\|｜]\s*グッドスマイルカンパニー.*$/i, '');
-  } else if (h.includes('p-bandai.jp')) {
-    title = title.replace(/\s*[\|｜]\s*(プレミアムバンダイ|バンダイナムコグループ).*$/i, '');
-  } else if (h.includes('kotobukiya.co.jp')) {
-    title = title.replace(/\s*[\|｜]\s*コトブキヤ.*$/i, '');
-  } else if (h.includes('suruga-ya.jp')) {
-    title = title.replace(/^駿河屋\s*[-－]\s*/i, '');
-    const makerMatch = title.match(/\(([^()]+)\)\s*$/);
-    if (makerMatch && makerMatch[1]) {
-      extractedMaker = makerMatch[1].trim();
-      title = title.replace(/\s*\([^()]+\)\s*$/, '');
-    }
-  } else if (h.includes('melonbooks.co.jp')) {
-    title = title.replace(/の通販・購入はメロンブックス.*$/i, '');
-    const circleMatch = title.match(/（([^（）]+)）\s*$/);
-    if (circleMatch && circleMatch[1]) {
-      extractedMaker = circleMatch[1].trim();
-      title = title.replace(/（[^（）]+）\s*$/, '');
-    }
-  } else if (h.includes('yodobashi.com')) {
-    title = title
-      .replace(/^ヨドバシ\.com\s*[-－]\s*/i, '')
-      .replace(/\s*通販【全品無料配達】.*$/i, '');
-  } else if (h.includes('booth.pm')) {
-    const boothMatch = title.match(/^(.*?)\s*[-－]\s*([^-－]+?)\s*[-－]\s*BOOTH$/i);
-    if (boothMatch) {
-      title = boothMatch[1];
-      extractedMaker = boothMatch[2].trim();
-    } else {
-      title = title.replace(/\s*[-－]\s*BOOTH$/i, '');
-    }
-  } else {
-    title = title.replace(/\s*[\|｜\-－]\s*(公式オンラインショップ|公式通販|オンラインストア).*$/i, '');
+  // 1. 商品タイトル（<span id="productTitle">）
+  const titleMatch = html.match(/<span[^>]*id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i);
+  if (titleMatch && titleMatch[1]) {
+    result.name = stripTags(titleMatch[1]);
+  }
+  if (!result.name) {
+    result.name = extractNameFromUrlPath(parsedUrl);
   }
 
-  return { title: title.trim(), extractedMaker };
+  // 2. ブランド / メーカー（「壽屋(KOTOBUKIYA)のストアを表示」または「ブランド: 〇〇」）
+  const bylineMatch = html.match(/<a[^>]*id=["']bylineInfo["'][^>]*>([\s\S]*?)<\/a>/i);
+  if (bylineMatch && bylineMatch[1]) {
+    const rawByline = stripTags(bylineMatch[1])
+      .replace(/のストアを表示\s*$/, '')
+      .replace(/^ブランド\s*[:：]\s*/, '')
+      .trim();
+    if (rawByline && rawByline.length <= 60) {
+      result.maker = rawByline;
+    }
+  }
+  if (!result.maker) {
+    const storeTextMatch = html.match(/([^\s<>「」『』]{1,50})のストアを表示/);
+    if (storeTextMatch && storeTextMatch[1]) {
+      result.maker = decodeHtmlEntities(storeTextMatch[1]).trim();
+    }
+  }
+
+  // 3. 発売予定日（「この商品の発売予定日は2027年5月31日です。」を最優先、次点でお届け予定日）
+  const plainText = stripTags(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+  );
+
+  const releaseMatch = plainText.match(
+    /この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/
+  );
+  if (releaseMatch && releaseMatch[1]) {
+    result.dateInfo = normalizeDateString(releaseMatch[1]);
+  } else {
+    const deliveryMatch = plainText.match(
+      /(?:無料配送|お届け予定日?)\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*(?:[日月火水木金土]曜日)?\s*にお届け/
+    );
+    if (deliveryMatch && deliveryMatch[1]) {
+      result.dateInfo = normalizeDateString(deliveryMatch[1]);
+    }
+  }
+
+  // 4. 税込販売価格（<span class="a-price-whole">17,987</span> や ￥17,987 税込）
+  const wholePriceMatch = html.match(
+    /class=["'][^"']*a-price-whole[^"']*["'][^>]*>\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/i
+  );
+  if (wholePriceMatch && wholePriceMatch[1]) {
+    const p = Number(wholePriceMatch[1].replace(/,/g, ''));
+    if (Number.isFinite(p) && p > 0) {
+      result.price = p;
+    }
+  }
+  if (!result.price) {
+    const yenTaxMatch = plainText.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*税込/);
+    if (yenTaxMatch && yenTaxMatch[1]) {
+      const p = Number(yenTaxMatch[1].replace(/,/g, ''));
+      if (Number.isFinite(p) && p > 0) {
+        result.price = p;
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * あみあみ（amiami.jp）専用パーサー（タイトル・販売価格・発売日・ブランド名/原作名）
+ */
+function extractAmiamiData(html) {
+  const result = {
+    name: '',
+    maker: '',
+    dateInfo: { expectedMonth: '', confirmedDate: '' },
+    price: 0,
+  };
+
+  // 1. 商品タイトル（h1 / #title / og:title）
+  const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  if (h1Match && h1Match[1]) {
+    const candidate = stripTags(h1Match[1]);
+    if (candidate && candidate.length > 3 && !/^あみあみ/.test(candidate)) {
+      result.name = candidate;
+    }
+  }
+
+  // 2. HTMLを改行付きテキスト化してラベル（販売価格・発売日・ブランド名・原作名）を順に解析
+  const plainLines = decodeHtmlEntities(
+    html
+      .replace(/<script[\s\S]*?<\/script>/gi, '\n')
+      .replace(/<style[\s\S]*?<\/style>/gi, '\n')
+      .replace(/<\/(?:li|tr|p|div|dd|dt|h[1-6]|br\s*\/?)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((line) => line.replace(/[ \t\u3000]+/g, ' ').trim())
+    .filter(Boolean);
+
+  let brand = '';
+  let seriesTitle = '';
+
+  for (let i = 0; i < plainLines.length; i++) {
+    const line = plainLines[i];
+    const nextLine = i + 1 < plainLines.length ? plainLines[i + 1] : '';
+    const next2Line = i + 2 < plainLines.length ? plainLines[i + 2] : '';
+
+    // 販売価格（参考価格ではなく「販売価格」の次の行にある「10%OFF 6,750円(税込)」を優先取得）
+    if (!result.price && /^販売価格$/.test(line)) {
+      const targetText = `${nextLine} ${next2Line}`;
+      const priceMatch = targetText.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）)?/);
+      if (priceMatch && priceMatch[1]) {
+        const p = Number(priceMatch[1].replace(/,/g, ''));
+        if (Number.isFinite(p) && p > 0) {
+          result.price = p;
+        }
+      }
+    }
+
+    // 発売日（例: 「２７年０６月未定」）
+    if (!result.dateInfo.expectedMonth && /^発売日$/.test(line)) {
+      const parsed = normalizeDateString(`${nextLine} ${next2Line}`);
+      if (parsed.expectedMonth) {
+        result.dateInfo = parsed;
+      }
+    }
+
+    // ブランド名（例: 「グッドスマイルカンパニー」）
+    if (!brand && /^ブランド名$/.test(line) && nextLine && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様)$/.test(nextLine)) {
+      brand = nextLine.trim();
+    }
+
+    // 原作名（例: 「ホロライブ」※直下の≪バーチャルYouTuber≫は除外）
+    if (!seriesTitle && /^原作名$/.test(line) && nextLine && !/^(?:キャラ名|造形師|製品仕様|コピーライト)$/.test(nextLine)) {
+      seriesTitle = nextLine.replace(/≪[^≫]+≫/g, '').trim();
+    }
+  }
+
+  if (brand && seriesTitle && brand !== seriesTitle) {
+    result.maker = `${brand} / ${seriesTitle}`;
+  } else {
+    result.maker = brand || seriesTitle;
+  }
+
+  return result;
 }
 
 /**
@@ -347,19 +613,19 @@ function extractFromSpecTables(html, hostname) {
 
   // 2. メーカー・ブランド・発売元・サークル名の抽出
   const makerMatch = html.match(
-    /(?:メーカー|ブランド名?|発売元|販売元|出版社|サークル名?|アーティスト)[\s\S]{0,140}?<(?:td|dd|span|a|div)[^>]*>([\s\S]*?)<\/(?:td|dd|span|a|div)>/i
+    /(?:メーカー|ブランド名?|発売元|販売元|出版社|サークル名?|アーティスト)(?:<\/(?:th|dt|span|div|strong|b)>)?[\s:：]*<(?:td|dd|span|a|div)[^>]*>([\s\S]*?)<\/(?:td|dd|span|a|div)>/i
   );
   if (makerMatch && makerMatch[1]) {
-    const candidate = stripTags(makerMatch[1]).replace(/\s+/g, ' ').trim();
+    const candidate = stripTags(makerMatch[1]).replace(/^[:：\s]+/, '').replace(/\s+/g, ' ').trim();
     if (candidate && candidate.length <= 60 && !/^(詳細|一覧|もっと見る)$/.test(candidate)) {
       maker = candidate;
     }
   }
 
-  // 3. 税込価格の抽出（¥12,800 / 12,800円(税込) 等）
+  // 3. 税込価格の抽出（参考価格より実際の税込販売価格を優先）
   const pricePatterns = [
-    /(?:販売価格|価格|税込価格|参考価格)[\s\S]{0,140}?(?:¥|￥|税込\s*)\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/i,
-    /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(税込\)|（税込）|税込)/i,
+    /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円\s*(?:<[^>]+>\s*)*(?:\(税込\)|（税込）|税込)/i,
+    /(?:販売価格|価格|税込価格)[\s\S]{0,140}?(?:¥|￥|税込\s*)\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/i,
     /(?:¥|￥)\s*([1-9]\d{0,2}(?:,\d{3})+)/,
   ];
   for (const re of pricePatterns) {
@@ -414,6 +680,10 @@ export async function onRequestGet(context) {
 
     const buffer = await res.arrayBuffer();
     const html = decodeHtmlBuffer(buffer, res.headers.get('content-type') || '');
+    const hostLower = parsedTarget.hostname.toLowerCase();
+    const isRakutenBooks = hostLower.includes('books.rakuten.co.jp');
+    const isAmazon = hostLower.includes('amazon.co.jp') || hostLower.includes('amzn.');
+    const isAmiami = hostLower.includes('amiami.jp');
 
     // 1. 構造化データ (JSON-LD) / OGP / Microdata から抽出
     const jsonLd = extractJsonLdData(html);
@@ -423,23 +693,53 @@ export async function onRequestGet(context) {
     const titleTagMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const rawPageTitle = titleTagMatch ? stripTags(titleTagMatch[1]) : '';
 
-    // 2. HTMLスペック表・テキストからの汎用抽出
+    // 2. 楽天ブックス・Amazon・あみあみ専用パーサー＆汎用HTMLスペック表抽出
+    const rakutenData = isRakutenBooks ? extractRakutenBooksData(html) : null;
+    const amazonData = isAmazon ? extractAmazonData(html, parsedTarget) : null;
+    const amiamiData = isAmiami ? extractAmiamiData(html) : null;
     const specData = extractFromSpecTables(html, parsedTarget.hostname);
 
     // 3. 商品名の決定とサイト固有の不要文字クリーニング
-    const rawCandidateName = jsonLd.name || ogTitle || twitterTitle || itemPropName || rawPageTitle || urlFallbackName;
+    const rawCandidateName =
+      (rakutenData && rakutenData.name) ||
+      (amazonData && amazonData.name) ||
+      (amiamiData && amiamiData.name) ||
+      jsonLd.name ||
+      ogTitle ||
+      twitterTitle ||
+      itemPropName ||
+      rawPageTitle ||
+      urlFallbackName;
     const cleaned = cleanSiteTitleAndMeta(rawCandidateName, parsedTarget.hostname);
     const name = cleaned.title || urlFallbackName;
 
     // 4. メーカー・発売時期・価格の統合
-    const maker = jsonLd.maker || extractItemprop(html, 'brand') || cleaned.extractedMaker || specData.maker;
+    const maker =
+      (rakutenData && rakutenData.maker) ||
+      (amazonData && amazonData.maker) ||
+      (amiamiData && amiamiData.maker) ||
+      jsonLd.maker ||
+      extractItemprop(html, 'brand') ||
+      cleaned.extractedMaker ||
+      specData.maker;
 
-    let dateInfo = normalizeDateString(jsonLd.releaseDate || extractItemprop(html, 'releaseDate'));
+    let dateInfo =
+      rakutenData && rakutenData.dateInfo.expectedMonth
+        ? rakutenData.dateInfo
+        : amazonData && amazonData.dateInfo.expectedMonth
+        ? amazonData.dateInfo
+        : amiamiData && amiamiData.dateInfo.expectedMonth
+        ? amiamiData.dateInfo
+        : normalizeDateString(jsonLd.releaseDate || extractItemprop(html, 'releaseDate'));
     if (!dateInfo.expectedMonth && specData.dateInfo.expectedMonth) {
       dateInfo = specData.dateInfo;
     }
 
-    let price = jsonLd.price;
+    let price =
+      (rakutenData && rakutenData.price) ||
+      (amazonData && amazonData.price) ||
+      (amiamiData && amiamiData.price) ||
+      jsonLd.price;
     if (!price) {
       const metaPrice =
         extractMetaContent(html, 'property', 'product:price:amount') ||
