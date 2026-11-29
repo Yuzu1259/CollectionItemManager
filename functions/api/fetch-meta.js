@@ -59,12 +59,14 @@ function isAllowedPublicUrl(rawUrl) {
       return null;
     }
     const host = parsed.hostname.toLowerCase();
-    // SSRF対策：ローカルホスト・プライベートIP・予約済みドメインを拒否
+    // SSRF対策：ローカルホスト・プライベートIP・IPv6リテラル・予約済みドメインを拒否
     if (
       host === 'localhost' ||
       host === '127.0.0.1' ||
       host === '0.0.0.0' ||
       host === '::1' ||
+      host.startsWith('[') ||
+      host.includes(':') ||
       host.endsWith('.local') ||
       host.endsWith('.internal') ||
       /^10\./.test(host) ||
