@@ -112,11 +112,25 @@
       border: 4px ridge #00ffff !important;
       border-radius: 0 !important;
       background: #ffffd6 !important;
+      color: #111111 !important;
       box-shadow: 6px 6px 0 #ff00b8 !important;
     }
     html.classic.dark .doc-card {
       background: #121242 !important;
       color: #ffffff !important;
+    }
+    html.classic.dark .doc-card h2,
+    html.classic.dark .doc-card h3,
+    html.classic.dark .doc-card p,
+    html.classic.dark .doc-card li,
+    html.classic.dark .doc-card summary,
+    html.classic.dark .doc-card strong {
+      color: #f5f7ff !important;
+    }
+    html.classic.dark .doc-card > div > div,
+    html.classic.dark .doc-card details {
+      background: #1b1e5c !important;
+      border-color: #00ffff !important;
     }
   </style>
 </head>
@@ -190,7 +204,7 @@
               <span>予約アイテムを登録</span>
             </div>
             <p class="text-xs sm:text-[13px] text-stone-600 dark:text-stone-300 leading-relaxed">
-              画面右上の<strong>「＋ 新規登録」</strong>から、商品名・ショップ・到着予定月・単価を入力します。商品ページのURLを貼って<strong>「✨ 自動取得」</strong>を押すと、商品名や発売日・価格も自動入力できます。
+              画面右上の<strong>「＋ 新規登録」</strong>から、商品名・ショップ・到着予定月・単価を入力します。商品ページのURLを貼り付ける（または<strong>「✨ 再取得」</strong>を押す）と、商品名や発売日・価格も自動入力できます。
             </p>
           </div>
 
@@ -224,23 +238,23 @@
         </h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
           <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <div class="font-bold text-stone-900 dark:text-white">🔖 ブックマークレット（1クリック取込ボタン）</div>
+            <div class="font-bold text-stone-900 dark:text-white">🔖 ブックマークレット（1クリック取込）</div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              新規登録画面の<strong>「🔖 1クリック取込ボタン」</strong>をブラウザのブックマークバーに登録しておくと、通販サイトの商品ページやログイン中のマイページを開いた状態で押すだけで、閲覧中の画面から商品名・価格・発売日を直接読み取って登録画面を開きます。
+              新規登録画面の<strong>「🔖 1クリック取込」</strong>からブックマークレットをブラウザに登録しておくと、通販サイトの商品ページやログイン中のマイページを開いた状態で押すだけで、閲覧中の画面から商品名・価格・発売日を直接読み取って登録画面を開きます。
             </p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <div class="font-bold text-stone-900 dark:text-white">📋 選択テキスト貼付＆候補ワンクリック切替</div>
+            <div class="font-bold text-stone-900 dark:text-white">📋 コピー内容の自動反映＆候補ワンクリック切替</div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              商品ページ上の<strong>「商品名・価格・発売日」周辺だけをドラッグしてコピー</strong>し、「📋 クリップボードから貼付」を押すだけで自動入力できます。複数候補が検出された場合も、下の候補ボタンからワンタップで切り替えられます。
+              商品ページ上の<strong>「商品名・価格・発売日」周辺をコピー</strong>し、<strong>「📋 コピー内容を自動反映」</strong>を押すだけで自動入力できます。複数候補が検出された場合も、下の候補ボタンからワンタップで切り替えられます。
             </p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <div class="font-bold text-stone-900 dark:text-white">📋 ページ文面コピペからの自動入力</div>
+            <div class="font-bold text-stone-900 dark:text-white">⚡ かんたん自動入力（ページ文面からの抽出）</div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              各ショップの注文履歴やアクセス制限のある商品ページなどURLから直接読み取れないページでも、ページ上で <code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+A</code> → <code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+C</code> した文章を貼り付けるだけで、商品名・発売日・税込価格・販売元を自動抽出します。
+              各ショップの注文履歴やアクセス制限のある商品ページなどURLから直接読み取れないページでも、ページ上で <code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+A</code> → <code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+C</code> した文章を<strong>「⚡ かんたん自動入力」</strong>欄へ貼り付けるだけで、商品名・発売日・税込価格・販売元を自動抽出します。
             </p>
           </div>
 
@@ -287,11 +301,11 @@
 
           <details class="group rounded-xl bg-stone-50/90 dark:bg-stone-900/60 border border-stone-200/90 dark:border-stone-800 px-4 py-3">
             <summary class="font-bold text-stone-900 dark:text-stone-100 cursor-pointer list-none flex items-center justify-between gap-2">
-              <span>Q. 「✨ 自動取得」で一部の項目が入力されないサイトがあるのはなぜですか？</span>
+              <span>Q. URL貼り付けや「✨ 再取得」で一部の項目が入力されないサイトがあるのはなぜですか？</span>
               <span class="text-stone-400 group-open:rotate-180 transition-transform text-xs">▼</span>
             </summary>
             <p class="mt-2.5 pt-2.5 border-t border-stone-200/70 dark:border-stone-800 text-xs sm:text-[13px] text-stone-600 dark:text-stone-300 leading-relaxed">
-              一部の通販サイトやログインが必要なマイページURLなど、相手先サイトのアクセス制限仕様によりURL単体では中身を読み取れない場合があります。その場合は、商品ページ上で全選択コピー（<code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+A</code> → <code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+C</code>）して<strong>「📋 ページ文面から自動入力」</strong>欄へ貼り付けると一括で自動入力できます。
+              一部の通販サイトやログインが必要なマイページURLなど、相手先サイトのアクセス制限仕様によりURL単体では中身を読み取れない場合があります。その場合は、商品ページ上で全選択コピー（<code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+A</code> → <code class="px-1 py-0.5 rounded bg-stone-200/70 dark:bg-stone-800 font-mono">Ctrl+C</code>）して<strong>「⚡ かんたん自動入力」</strong>欄へ貼り付ける（または<strong>「📋 コピー内容を自動反映」</strong>を押す）と一括で自動入力できます。
             </p>
           </details>
 

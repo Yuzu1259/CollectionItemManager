@@ -112,11 +112,19 @@
       border: 4px ridge #00ffff !important;
       border-radius: 0 !important;
       background: #ffffd6 !important;
+      color: #111111 !important;
       box-shadow: 6px 6px 0 #ff00b8 !important;
     }
     html.classic.dark .doc-card {
       background: #121242 !important;
       color: #ffffff !important;
+    }
+    html.classic.dark .doc-card h2,
+    html.classic.dark .doc-card h3,
+    html.classic.dark .doc-card p,
+    html.classic.dark .doc-card li,
+    html.classic.dark .doc-card strong {
+      color: #f5f7ff !important;
     }
   </style>
 </head>
@@ -248,7 +256,7 @@
             <li><strong class="text-stone-900 dark:text-white">Google Fonts / Tailwind CSS CDN：</strong>フォントおよびUIデザインの表示のため</li>
             <li><strong class="text-stone-900 dark:text-white">Google Identity Services / Google Drive API：</strong>任意のクラウド同期機能（OAuth認証およびデータ同期）のため</li>
             <li><strong class="text-stone-900 dark:text-white">Google カレンダー：</strong>ユーザーが「Googleカレンダーに追加」ボタンを押下した際のスケジュール作成画面遷移のため</li>
-            <li><strong class="text-stone-900 dark:text-white">商品URLメタ情報取得機能（Cloudflare Pages Functions）：</strong>ユーザーが任意で「✨ 自動取得」ボタンを押下した際、入力された各通販サイトの公開ページから商品名・メーカー・発売日・価格等のメタ情報を読み取るために一時的な通信が発生します（入力されたURLや取得結果はサーバーに記録・保存されません）</li>
+            <li><strong class="text-stone-900 dark:text-white">商品URLメタ情報取得機能（Cloudflare Pages Functions）：</strong>ユーザーが任意で商品URLを入力または「✨ 再取得」ボタンを押下した際、入力された各通販サイトの公開ページから商品名・メーカー・発売日・価格等のメタ情報を読み取るために一時的な通信が発生します（入力されたURLや取得結果はサーバーに記録・保存されません）</li>
           </ul>
         </section>
 
