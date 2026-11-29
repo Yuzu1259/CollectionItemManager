@@ -4,6 +4,44 @@
  * 公開ページおよび公開APIから商品名・メーカー・発売時期・税込価格を抽出します。
  */
 
+const SHOP_DOMAIN_RULES = [
+  { match: 'books.rakuten.co.jp', name: '楽天ブックス' },
+  { match: 'rakuten.co.jp', name: '楽天市場' },
+  { match: 'amiami.jp', name: 'あみあみ' },
+  { match: 'animate-onlineshop.jp', name: 'アニメイト' },
+  { match: ['amazon.co.jp', 'amzn.'], name: 'Amazon' },
+  { match: ['goodsmile.com', 'goodsmile.info'], name: 'グッドスマイルカンパニー' },
+  { match: 'p-bandai.jp', name: 'プレミアムバンダイ' },
+  { match: 'kotobukiya.co.jp', name: 'コトブキヤオンラインショップ' },
+  { match: ['aniplex.co.jp', 'aniplexplus.com'], name: 'アニプレックス オンライン' },
+  { match: 'suruga-ya.jp', name: '駿河屋' },
+  { match: 'melonbooks.co.jp', name: 'メロンブックス' },
+  { match: 'yodobashi.com', name: 'ヨドバシ.com' },
+  { match: 'biccamera.com', name: 'ビックカメラ.com' },
+  { match: 'square-enix.com', name: 'スクウェア・エニックス e-STORE' },
+  { match: 'nintendo.com', name: 'My Nintendo Store' },
+  { match: 'booth.pm', name: 'BOOTH' },
+];
+
+const SITE_SUFFIX_STRIP_RULES = [
+  { match: 'animate-onlineshop.jp', patterns: [/^【[^】]+】/, /\s*[-｜|]\s*アニメイト通販.*$/i] },
+  { match: 'goodsmile', patterns: [/\s*[-｜|]\s*グッドスマイルカンパニー.*$/i] },
+  { match: 'p-bandai.jp', patterns: [/\s*[-｜|]\s*プレミアムバンダイ.*$/i] },
+  { match: 'kotobukiya.co.jp', patterns: [/\s*[-｜|]\s*コトブキヤオンラインショップ.*$/i] },
+  { match: 'suruga-ya.jp', patterns: [/^駿河屋\s*[-｜|]\s*/] },
+  { match: 'melonbooks.co.jp', patterns: [/\s*[-｜|]\s*メロンブックス.*$/i] },
+  { match: 'yodobashi.com', patterns: [/^ヨドバシ\.com\s*[-｜|]\s*/] },
+  { match: 'booth.pm', patterns: [/\s*[-｜|]\s*BOOTH.*$/i] },
+];
+
+const BROWSER_FETCH_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+  'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
+  'Upgrade-Insecure-Requests': '1',
+};
+
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -44,29 +82,15 @@ function isAllowedPublicUrl(rawUrl) {
 
 function detectShopName(hostname) {
   const h = String(hostname || '').toLowerCase();
-  if (h.includes('books.rakuten.co.jp')) return '楽天ブックス';
-  if (h.includes('rakuten.co.jp')) return '楽天市場';
-  if (h.includes('amiami.jp')) return 'あみあみ';
-  if (h.includes('animate-onlineshop.jp')) return 'アニメイト';
-  if (h.includes('amazon.co.jp') || h.includes('amzn.')) return 'Amazon';
-  if (h.includes('goodsmile.com') || h.includes('goodsmile.info')) return 'グッドスマイルカンパニー';
-  if (h.includes('p-bandai.jp')) return 'プレミアムバンダイ';
-  if (h.includes('kotobukiya.co.jp')) return 'コトブキヤオンラインショップ';
-  if (h.includes('aniplex.co.jp') || h.includes('aniplexplus.com')) return 'アニプレックス オンライン';
-  if (h.includes('suruga-ya.jp')) return '駿河屋';
-  if (h.includes('melonbooks.co.jp')) return 'メロンブックス';
-  if (h.includes('yodobashi.com')) return 'ヨドバシ.com';
-  if (h.includes('biccamera.com')) return 'ビックカメラ.com';
-  if (h.includes('square-enix.com')) return 'スクウェア・エニックス e-STORE';
-  if (h.includes('nintendo.com')) return 'My Nintendo Store';
-  if (h.includes('booth.pm')) return 'BOOTH';
-  return '';
+  const found = SHOP_DOMAIN_RULES.find((rule) =>
+    Array.isArray(rule.match) ? rule.match.some((m) => h.includes(m)) : h.includes(rule.match)
+  );
+  return found ? found.name : '';
 }
 
 function extractNameFromUrlPath(parsedUrl) {
   try {
-    const h = parsedUrl.hostname.toLowerCase();
-    if (h.includes('amazon.co.jp')) {
+    if (parsedUrl.hostname.toLowerCase().includes('amazon.co.jp')) {
       const m = parsedUrl.pathname.match(/^\/([^\/]+)\/(?:dp|gp\/product)\//i);
       if (m && m[1] && m[1] !== 'dp') {
         return decodeURIComponent(m[1]).replace(/[-_]+/g, ' ').trim();
@@ -124,6 +148,39 @@ function stripTags(html) {
   return decodeHtmlEntities(String(html).replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function htmlToPlainLines(html) {
+  if (!html) return [];
+  return decodeHtmlEntities(
+    String(html)
+      .replace(/<script[\s\S]*?<\/script>/gi, '\n')
+      .replace(/<style[\s\S]*?<\/style>/gi, '\n')
+      .replace(/<\/(?:li|tr|p|div|dd|dt|h[1-6]|br\s*\/?)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  )
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((line) => line.replace(/[ \t\u3000]+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function formatMaker(brand, series) {
+  const b = String(brand || '').trim();
+  const s = String(series || '').trim();
+  if (b && s && b !== s) return `${b} / ${s}`;
+  return b || s;
+}
+
+function toHalfWidthDigits(str) {
+  return String(str || '').replace(/[０-９]/g, (ch) =>
+    String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+  );
+}
+
+function parsePriceNumber(rawStr, min = 100) {
+  const num = Number(toHalfWidthDigits(String(rawStr || '')).replace(/,/g, ''));
+  return Number.isFinite(num) && num >= min && num <= 5000000 ? num : 0;
 }
 
 function extractMetaContent(html, attrName, attrValue) {
@@ -219,25 +276,18 @@ function extractJsonLdData(html) {
 
   while ((match = scriptRe.exec(html)) !== null) {
     try {
-      const parsed = JSON.parse(match[1].trim());
-      visitNode(parsed);
+      visitNode(JSON.parse(match[1].trim()));
     } catch (e) {}
   }
 
   return result;
 }
 
-function toHalfWidthDigits(str) {
-  return String(str || '').replace(/[０-９]/g, (ch) =>
-    String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
-  );
-}
-
 function normalizeDateString(raw) {
   const s = toHalfWidthDigits(String(raw || '')).trim();
   if (!s) return { expectedMonth: '', confirmedDate: '' };
 
-  // 4桁西暦 + 月 + 日（例: 2027年5月31日 / 2027-05-31 / 2027/05/31）
+  // 4桁西暦 + 月 + 日（例: 2027年5月31日 / 2027-05-31）
   const fullMatch = s.match(/(20\d{2})\s*[年\/\-]\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*日?/);
   if (fullMatch) {
     const y = Number(fullMatch[1]);
@@ -256,8 +306,7 @@ function normalizeDateString(raw) {
     const y = Number(ymMatch[1]);
     const m = Number(ymMatch[2]);
     if (m >= 1 && m <= 12) {
-      const mm = String(m).padStart(2, '0');
-      return { expectedMonth: `${y}-${mm}`, confirmedDate: '' };
+      return { expectedMonth: `${y}-${String(m).padStart(2, '0')}`, confirmedDate: '' };
     }
   }
 
@@ -267,8 +316,7 @@ function normalizeDateString(raw) {
     const y = 2000 + Number(shortYmMatch[1]);
     const m = Number(shortYmMatch[2]);
     if (y >= 2020 && y <= 2099 && m >= 1 && m <= 12) {
-      const mm = String(m).padStart(2, '0');
-      return { expectedMonth: `${y}-${mm}`, confirmedDate: '' };
+      return { expectedMonth: `${y}-${String(m).padStart(2, '0')}`, confirmedDate: '' };
     }
   }
 
@@ -280,13 +328,11 @@ function cleanSiteTitleAndMeta(rawTitle, hostname) {
   let extractedMaker = '';
   const h = String(hostname || '').toLowerCase();
 
-  // 共通プレフィックス除去
   title = title
     .replace(/^Amazon\.co\.jp\s*[:：]\s*/i, '')
     .replace(/^楽天ブックス\s*[:：]\s*/i, '')
     .replace(/^【楽天市場】\s*/, '');
 
-  // あみあみ特有の接尾辞（[ブランド名]【送料無料】《06月予約》）を整理
   if (h.includes('amiami.jp')) {
     const brandBracket = title.match(/\[([^\[\]]+)\]\s*(?:【[^】]+】|《[^》]+》|\s)*$/);
     if (brandBracket && brandBracket[1]) {
@@ -304,32 +350,20 @@ function cleanSiteTitleAndMeta(rawTitle, hostname) {
       .replace(/\s*[-｜|]\s*\d{13}\s*$/, '');
   } else if (h.includes('amazon.co.jp')) {
     title = title.replace(/\s*[:：]\s*(?:ホビー|おもちゃ|ゲーム|本|DVD|アニメ|家電＆カメラ)\s*$/, '');
-  } else if (h.includes('animate-onlineshop.jp')) {
-    title = title
-      .replace(/^【[^】]+】/, '')
-      .replace(/\s*[-｜|]\s*アニメイト通販.*$/i, '');
-  } else if (h.includes('goodsmile')) {
-    title = title.replace(/\s*[-｜|]\s*グッドスマイルカンパニー.*$/i, '');
-  } else if (h.includes('p-bandai.jp')) {
-    title = title.replace(/\s*[-｜|]\s*プレミアムバンダイ.*$/i, '');
-  } else if (h.includes('kotobukiya.co.jp')) {
-    title = title.replace(/\s*[-｜|]\s*コトブキヤオンラインショップ.*$/i, '');
-  } else if (h.includes('suruga-ya.jp')) {
-    title = title.replace(/^駿河屋\s*[-｜|]\s*/, '');
-  } else if (h.includes('melonbooks.co.jp')) {
-    title = title.replace(/\s*[-｜|]\s*メロンブックス.*$/i, '');
-  } else if (h.includes('yodobashi.com')) {
-    title = title.replace(/^ヨドバシ\.com\s*[-｜|]\s*/, '');
-  } else if (h.includes('booth.pm')) {
-    title = title.replace(/\s*[-｜|]\s*BOOTH.*$/i, '');
+  } else {
+    const rule = SITE_SUFFIX_STRIP_RULES.find((r) => h.includes(r.match));
+    if (rule) {
+      for (const pattern of rule.patterns) {
+        title = title.replace(pattern, '');
+      }
+    }
   }
 
-  title = title.replace(/\s+/g, ' ').trim();
-  return { title, extractedMaker };
+  return { title: title.replace(/\s+/g, ' ').trim(), extractedMaker };
 }
 
 /**
- * 楽天ブックス専用スペック・価格・タイトルパーサー（OGP・メタディスクリプション補完対応）
+ * 楽天ブックス専用スペック・価格・タイトルパーサー
  */
 function extractRakutenBooksData(html) {
   const result = {
@@ -361,44 +395,27 @@ function extractRakutenBooksData(html) {
     }
   }
 
-  const plainLines = decodeHtmlEntities(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, '\n')
-      .replace(/<style[\s\S]*?<\/style>/gi, '\n')
-      .replace(/<\/(?:li|tr|p|div|dd|dt|h[1-6]|br\s*\/?)>/gi, '\n')
-      .replace(/<[^>]+>/g, ' ')
-  )
-    .replace(/\r/g, '')
-    .split('\n')
-    .map((line) => line.replace(/[ \t\u3000]+/g, ' ').trim())
-    .filter(Boolean);
-
+  const plainLines = htmlToPlainLines(html);
+  const stopSpecRe = /\s+(?:関連作品|対応機種等?|JANコード?|JAN|発売日)\s*[:：]?/;
   let publisher = '';
   let series = '';
 
   for (let i = 0; i < plainLines.length; i++) {
     const line = plainLines[i];
-    const next = i + 1 < plainLines.length ? plainLines[i + 1] : '';
-    const next2 = i + 2 < plainLines.length ? plainLines[i + 2] : '';
-    const combined = `${line} ${next} ${next2}`.trim();
+    const combined = `${line} ${plainLines[i + 1] || ''} ${plainLines[i + 2] || ''}`.trim();
 
     if (!result.dateInfo.expectedMonth && /^発売日(?:\s*[:：].*)?$/.test(line)) {
       const m = combined.match(/^発売日\s*[:：]?\s*(.+)$/);
       if (m && m[1]) {
         const parsed = normalizeDateString(m[1]);
-        if (parsed.expectedMonth) {
-          result.dateInfo = parsed;
-        }
+        if (parsed.expectedMonth) result.dateInfo = parsed;
       }
     }
 
     if (!publisher && /^(?:販売元|発売元|メーカー|出版社)(?:\s*[:：].*)?$/.test(line)) {
       const m = combined.match(/^(?:販売元|発売元|メーカー|出版社)\s*[:：]?\s*([^\n]+)$/);
       if (m && m[1]) {
-        const val = m[1]
-          .split(/\s+(?:関連作品|対応機種等?|JANコード?|JAN|発売日)\s*[:：]?/)[0]
-          .replace(/^[:：\s]+/, '')
-          .trim();
+        const val = m[1].split(stopSpecRe)[0].replace(/^[:：\s]+/, '').trim();
         if (val && val.length <= 60 && !/^(?:関連作品|対応機種等?|JAN)$/.test(val)) {
           publisher = val;
         }
@@ -408,10 +425,7 @@ function extractRakutenBooksData(html) {
     if (!series && /^関連作品(?:\s*[:：].*)?$/.test(line)) {
       const m = combined.match(/^関連作品\s*[:：]?\s*([^\n]+)$/);
       if (m && m[1]) {
-        const val = m[1]
-          .split(/\s+(?:販売元|発売元|対応機種等?|JANコード?|JAN|発売日)\s*[:：]?/)[0]
-          .replace(/^[:：\s]+/, '')
-          .trim();
+        const val = m[1].split(stopSpecRe)[0].replace(/^[:：\s]+/, '').trim();
         if (val && val.length <= 60) {
           series = val;
         }
@@ -429,34 +443,22 @@ function extractRakutenBooksData(html) {
     }
     if (!publisher) {
       const descPub = ogDesc.match(/(?:販売元|発売元|メーカー|出版社)\s*[:：]\s*([^／\/\n]+)/);
-      if (descPub && descPub[1]) {
-        publisher = descPub[1].trim();
-      }
+      if (descPub && descPub[1]) publisher = descPub[1].trim();
     }
     if (!result.price) {
       const descPrice = ogDesc.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
-      if (descPrice && descPrice[1]) {
-        const p = Number(descPrice[1].replace(/,/g, ''));
-        if (Number.isFinite(p) && p > 0) result.price = p;
-      }
+      if (descPrice && descPrice[1]) result.price = parsePriceNumber(descPrice[1], 1);
     }
   }
 
-  if (publisher && series && publisher !== series) {
-    result.maker = `${publisher} / ${series}`;
-  } else {
-    result.maker = publisher || series;
-  }
+  result.maker = formatMaker(publisher, series);
 
   if (!result.price) {
     const taxIncludedMatch = html.match(
       /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*(?:<[^>]+>\s*)*円\s*(?:<[^>]+>\s*)*(?:\(\s*税込\s*\)|（\s*税込\s*）)/i
     );
     if (taxIncludedMatch && taxIncludedMatch[1]) {
-      const p = Number(taxIncludedMatch[1].replace(/,/g, ''));
-      if (Number.isFinite(p) && p > 0) {
-        result.price = p;
-      }
+      result.price = parsePriceNumber(taxIncludedMatch[1], 1);
     }
   }
 
@@ -464,55 +466,38 @@ function extractRakutenBooksData(html) {
 }
 
 /**
- * 楽天ブックスのHTMLを取得（SNSクローラー識別子・計測パラメータ除去・検索フォールバック付き）
+ * 楽天ブックスのHTMLを取得（SNSクローラー識別子・検索フォールバック付き）
  */
-async function fetchRakutenBooksHtml(parsedUrl, baseHeaders) {
+async function fetchRakutenBooksHtml(parsedUrl) {
   const rbIdMatch = parsedUrl.pathname.match(/\/rb\/(\d+)/);
   const canonicalUrl = rbIdMatch && rbIdMatch[1] ? `https://books.rakuten.co.jp/rb/${rbIdMatch[1]}/` : '';
   const searchUrl = rbIdMatch && rbIdMatch[1] ? `https://books.rakuten.co.jp/search?sitem=${rbIdMatch[1]}` : '';
 
+  const crawlerHeaders = (ua) => ({
+    'User-Agent': ua,
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
+  });
+
   const attempts = [];
   if (canonicalUrl) {
+    attempts.push({ url: canonicalUrl, headers: crawlerHeaders('Twitterbot/1.0') });
     attempts.push({
       url: canonicalUrl,
-      headers: {
-        'User-Agent': 'Twitterbot/1.0',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
-      },
+      headers: crawlerHeaders('facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)'),
     });
     attempts.push({
       url: canonicalUrl,
-      headers: {
-        'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
-      },
-    });
-    attempts.push({
-      url: canonicalUrl,
-      headers: {
-        ...baseHeaders,
-        Referer: 'https://books.rakuten.co.jp/',
-      },
+      headers: { ...BROWSER_FETCH_HEADERS, Referer: 'https://books.rakuten.co.jp/' },
     });
   }
 
-  attempts.push({
-    url: parsedUrl.toString(),
-    headers: {
-      'User-Agent': 'Twitterbot/1.0',
-      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    },
-  });
+  attempts.push({ url: parsedUrl.toString(), headers: crawlerHeaders('Twitterbot/1.0') });
 
   if (searchUrl) {
     attempts.push({
       url: searchUrl,
-      headers: {
-        ...baseHeaders,
-        Referer: 'https://books.rakuten.co.jp/',
-      },
+      headers: { ...BROWSER_FETCH_HEADERS, Referer: 'https://books.rakuten.co.jp/' },
     });
   }
 
@@ -524,8 +509,7 @@ async function fetchRakutenBooksHtml(parsedUrl, baseHeaders) {
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) continue;
-      const buffer = await res.arrayBuffer();
-      const html = decodeHtmlBuffer(buffer, res.headers.get('content-type') || '');
+      const html = decodeHtmlBuffer(await res.arrayBuffer(), res.headers.get('content-type') || '');
       if (html && html.length > 400 && !/Access Denied|Reference #/i.test(html)) {
         return html;
       }
@@ -546,12 +530,7 @@ function extractAmazonData(html, parsedUrl) {
   };
 
   const titleMatch = html.match(/<span[^>]*id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i);
-  if (titleMatch && titleMatch[1]) {
-    result.name = stripTags(titleMatch[1]);
-  }
-  if (!result.name) {
-    result.name = extractNameFromUrlPath(parsedUrl);
-  }
+  result.name = titleMatch && titleMatch[1] ? stripTags(titleMatch[1]) : extractNameFromUrlPath(parsedUrl);
 
   const cleanAmazonBrand = (raw) =>
     stripTags(raw)
@@ -564,54 +543,35 @@ function extractAmazonData(html, parsedUrl) {
   const bylineMatch = html.match(/<a[^>]*id=["']bylineInfo["'][^>]*>([\s\S]*?)<\/a>/i);
   if (bylineMatch && bylineMatch[1]) {
     const rawByline = cleanAmazonBrand(bylineMatch[1]);
-    if (rawByline && rawByline.length <= 60) {
-      result.maker = rawByline;
-    }
+    if (rawByline && rawByline.length <= 60) result.maker = rawByline;
   }
   if (!result.maker) {
     const storeTextMatch = html.match(/[>「『"]([^<>「」『』"']{1,50})のストアを表示/);
-    if (storeTextMatch && storeTextMatch[1]) {
-      result.maker = cleanAmazonBrand(storeTextMatch[1]);
-    }
+    if (storeTextMatch && storeTextMatch[1]) result.maker = cleanAmazonBrand(storeTextMatch[1]);
   }
 
   const plainText = stripTags(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
   );
 
-  const releaseMatch = plainText.match(
-    /この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/
-  );
-  if (releaseMatch && releaseMatch[1]) {
-    result.dateInfo = normalizeDateString(releaseMatch[1]);
-  } else {
-    const deliveryMatch = plainText.match(
+  const releaseMatch =
+    plainText.match(/この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/) ||
+    plainText.match(
       /(?:無料配送|お届け予定日?)\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*(?:[日月火水木金土]曜日)?\s*にお届け/
     );
-    if (deliveryMatch && deliveryMatch[1]) {
-      result.dateInfo = normalizeDateString(deliveryMatch[1]);
-    }
+  if (releaseMatch && releaseMatch[1]) {
+    result.dateInfo = normalizeDateString(releaseMatch[1]);
   }
 
   const wholePriceMatch = html.match(
     /class=["'][^"']*a-price-whole[^"']*["'][^>]*>\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/i
   );
   if (wholePriceMatch && wholePriceMatch[1]) {
-    const p = Number(wholePriceMatch[1].replace(/,/g, ''));
-    if (Number.isFinite(p) && p > 0) {
-      result.price = p;
-    }
+    result.price = parsePriceNumber(wholePriceMatch[1], 1);
   }
   if (!result.price) {
     const yenTaxMatch = plainText.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*税込/);
-    if (yenTaxMatch && yenTaxMatch[1]) {
-      const p = Number(yenTaxMatch[1].replace(/,/g, ''));
-      if (Number.isFinite(p) && p > 0) {
-        result.price = p;
-      }
-    }
+    if (yenTaxMatch && yenTaxMatch[1]) result.price = parsePriceNumber(yenTaxMatch[1], 1);
   }
 
   return result;
@@ -640,8 +600,7 @@ async function fetchAmiamiApiData(parsedUrl) {
         Accept: 'application/json, text/plain, */*',
         Referer: 'https://www.amiami.jp/',
         Origin: 'https://www.amiami.jp',
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'User-Agent': BROWSER_FETCH_HEADERS['User-Agent'],
       },
       signal: AbortSignal.timeout(7000),
     });
@@ -651,31 +610,20 @@ async function fetchAmiamiApiData(parsedUrl) {
     const item = data && data.item ? data.item : null;
     if (!item) return result;
 
-    if (item.sname) {
-      result.name = decodeHtmlEntities(String(item.sname));
-    }
+    if (item.sname) result.name = decodeHtmlEntities(String(item.sname));
 
     const brand = item.maker_name ? decodeHtmlEntities(String(item.maker_name)).trim() : '';
     const seriesTitle = item.orgi_title
       ? decodeHtmlEntities(String(item.orgi_title)).replace(/≪[^≫]+≫/g, '').trim()
       : '';
-    if (brand && seriesTitle && brand !== seriesTitle) {
-      result.maker = `${brand} / ${seriesTitle}`;
-    } else {
-      result.maker = brand || seriesTitle;
-    }
+    result.maker = formatMaker(brand, seriesTitle);
 
     if (item.releasedate) {
       const relStr = String(item.releasedate).trim();
       const zeroDayMatch = relStr.match(/^(20\d{2})-(\d{2})-00$/);
-      if (zeroDayMatch) {
-        result.dateInfo = {
-          expectedMonth: `${zeroDayMatch[1]}-${zeroDayMatch[2]}`,
-          confirmedDate: '',
-        };
-      } else {
-        result.dateInfo = normalizeDateString(relStr);
-      }
+      result.dateInfo = zeroDayMatch
+        ? { expectedMonth: `${zeroDayMatch[1]}-${zeroDayMatch[2]}`, confirmedDate: '' }
+        : normalizeDateString(relStr);
     }
 
     const salePrice = Number(item.price || item.min_price || item.c_price_taxed || 0);
@@ -703,42 +651,25 @@ function extractAmiamiData(html) {
     }
   }
 
-  const plainLines = decodeHtmlEntities(
-    html
-      .replace(/<script[\s\S]*?<\/script>/gi, '\n')
-      .replace(/<style[\s\S]*?<\/style>/gi, '\n')
-      .replace(/<\/(?:li|tr|p|div|dd|dt|h[1-6]|br\s*\/?)>/gi, '\n')
-      .replace(/<[^>]+>/g, ' ')
-  )
-    .replace(/\r/g, '')
-    .split('\n')
-    .map((line) => line.replace(/[ \t\u3000]+/g, ' ').trim())
-    .filter(Boolean);
-
+  const plainLines = htmlToPlainLines(html);
   let brand = '';
   let seriesTitle = '';
 
   for (let i = 0; i < plainLines.length; i++) {
     const line = plainLines[i];
-    const nextLine = i + 1 < plainLines.length ? plainLines[i + 1] : '';
-    const next2Line = i + 2 < plainLines.length ? plainLines[i + 2] : '';
+    const nextLine = plainLines[i + 1] || '';
+    const next2Line = plainLines[i + 2] || '';
 
     if (!result.price && /^販売価格$/.test(line)) {
-      const targetText = `${nextLine} ${next2Line}`;
-      const priceMatch = targetText.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）)?/);
-      if (priceMatch && priceMatch[1]) {
-        const p = Number(priceMatch[1].replace(/,/g, ''));
-        if (Number.isFinite(p) && p > 0) {
-          result.price = p;
-        }
-      }
+      const priceMatch = `${nextLine} ${next2Line}`.match(
+        /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）)?/
+      );
+      if (priceMatch && priceMatch[1]) result.price = parsePriceNumber(priceMatch[1], 1);
     }
 
     if (!result.dateInfo.expectedMonth && /^発売日$/.test(line)) {
       const parsed = normalizeDateString(`${nextLine} ${next2Line}`);
-      if (parsed.expectedMonth) {
-        result.dateInfo = parsed;
-      }
+      if (parsed.expectedMonth) result.dateInfo = parsed;
     }
 
     if (!brand && /^ブランド名$/.test(line) && nextLine && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様)$/.test(nextLine)) {
@@ -750,12 +681,7 @@ function extractAmiamiData(html) {
     }
   }
 
-  if (brand && seriesTitle && brand !== seriesTitle) {
-    result.maker = `${brand} / ${seriesTitle}`;
-  } else {
-    result.maker = brand || seriesTitle;
-  }
-
+  result.maker = formatMaker(brand, seriesTitle);
   return result;
 }
 
@@ -799,8 +725,8 @@ function extractFromSpecTables(html) {
   for (const re of pricePatterns) {
     const m = html.match(re);
     if (m && m[1]) {
-      const p = Number(toHalfWidthDigits(m[1]).replace(/,/g, ''));
-      if (Number.isFinite(p) && p >= 100 && p <= 5000000) {
+      const p = parsePriceNumber(m[1], 100);
+      if (p) {
         price = p;
         break;
       }
@@ -812,8 +738,7 @@ function extractFromSpecTables(html) {
 
 export async function onRequestGet(context) {
   const reqUrl = new URL(context.request.url);
-  const targetRaw = reqUrl.searchParams.get('url') || '';
-  const parsedTarget = isAllowedPublicUrl(targetRaw);
+  const parsedTarget = isAllowedPublicUrl(reqUrl.searchParams.get('url') || '');
 
   if (!parsedTarget) {
     return jsonResponse({ ok: false, error: '有効な公開URL（http/https）を指定してください' }, 400);
@@ -826,14 +751,6 @@ export async function onRequestGet(context) {
   const isAmazon = hostLower.includes('amazon.co.jp') || hostLower.includes('amzn.');
   const isAmiami = hostLower.includes('amiami.jp');
 
-  const baseHeaders = {
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-    'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
-    'Upgrade-Insecure-Requests': '1',
-  };
-
   try {
     const amiamiApiPromise = isAmiami ? fetchAmiamiApiData(parsedTarget) : Promise.resolve(null);
 
@@ -841,27 +758,27 @@ export async function onRequestGet(context) {
     let lastStatus = 200;
 
     if (isRakutenBooks) {
-      html = await fetchRakutenBooksHtml(parsedTarget, baseHeaders);
+      html = await fetchRakutenBooksHtml(parsedTarget);
       if (!html) lastStatus = 403;
     } else {
       const res = await fetch(parsedTarget.toString(), {
-        headers: baseHeaders,
+        headers: BROWSER_FETCH_HEADERS,
         redirect: 'follow',
         signal: AbortSignal.timeout(8000),
       });
       lastStatus = res.status;
       if (res.ok) {
-        const buffer = await res.arrayBuffer();
-        html = decodeHtmlBuffer(buffer, res.headers.get('content-type') || '');
+        html = decodeHtmlBuffer(await res.arrayBuffer(), res.headers.get('content-type') || '');
       }
     }
 
     const amiamiApiData = await amiamiApiPromise;
 
     if (!html) {
-      const apiName = amiamiApiData && amiamiApiData.name
-        ? cleanSiteTitleAndMeta(amiamiApiData.name, parsedTarget.hostname).title
-        : '';
+      const apiName =
+        amiamiApiData && amiamiApiData.name
+          ? cleanSiteTitleAndMeta(amiamiApiData.name, parsedTarget.hostname).title
+          : '';
       if (apiName || (amiamiApiData && amiamiApiData.price)) {
         return jsonResponse({
           ok: true,
