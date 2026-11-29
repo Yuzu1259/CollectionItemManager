@@ -1026,7 +1026,7 @@
           <input
             id="field-maker"
             type="text"
-            placeholder="例：グッドスマイルカンパニー / 作品名"
+            placeholder="例：メーカー名 / 作品名"
             class="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3.5 py-2 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-[#243B55]/30 focus:border-[#243B55]"
           />
         </div>
@@ -1049,7 +1049,7 @@
             <input
               id="field-shop-custom"
               type="text"
-              placeholder="例：アニメイト、ヨドバシカメラ 等"
+              placeholder="例：公式オンラインストア、家電量販店 等"
               class="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3.5 py-2 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-[#243B55]/30 focus:border-[#243B55]"
             />
           </div>
@@ -1181,7 +1181,7 @@
             <input
               id="field-order-url"
               type="url"
-              placeholder="https://...（楽天ブックス・あみあみ・アニメイト・Amazon等の商品URL）"
+              placeholder="https://...（通販サイトの商品ページURL）"
               class="flex-1 min-w-0 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 px-3.5 py-2 text-sm text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-[#243B55]/30 focus:border-[#243B55]"
             />
             <button
@@ -1194,8 +1194,29 @@
             </button>
           </div>
           <p class="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
-            ※楽天ブックス・あみあみ・アニメイト・Amazon・グッスマ・プレバン等の商品URLを貼って「✨ 自動取得」を押すと、商品名・発売日・価格・メーカー・ショップを自動入力します。
+            ※各通販サイトの商品URLを貼って「✨ 自動取得」を押すと、商品名・発売日・価格・メーカー・ショップを自動入力します。
           </p>
+        </div>
+
+        <div class="p-3 rounded-lg bg-[#F2EFE6]/90 dark:bg-stone-800/70 border border-stone-300/80 dark:border-stone-700 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="field-paste-extract" class="text-xs font-bold text-stone-700 dark:text-stone-200 flex items-center gap-1.5">
+              <span>📋 ページ文面から自動入力（注文履歴・各通販ページ等）</span>
+            </label>
+            <button
+              id="btn-parse-paste-text"
+              type="button"
+              class="px-2.5 py-1 rounded-md text-[11px] font-bold text-emerald-900 dark:text-emerald-100 bg-emerald-100/90 dark:bg-emerald-900/80 hover:bg-emerald-200/80 dark:hover:bg-emerald-800 border border-emerald-300 dark:border-emerald-700 transition shrink-0"
+            >
+              文面を解析して反映
+            </button>
+          </div>
+          <textarea
+            id="field-paste-extract"
+            rows="2"
+            placeholder="商品ページ上で Ctrl+A → Ctrl+C した文章をここに貼り付けると、自動で解析して上の項目に入力します"
+            class="w-full rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+          ></textarea>
         </div>
 
         <div>
@@ -1481,7 +1502,7 @@
               <input
                 id="input-new-shop"
                 type="text"
-                placeholder="新しい通販サイト名（例：ゲマズ）"
+                placeholder="新しい通販サイト名を入力"
                 class="flex-1 min-w-0 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 py-1.5 text-xs text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
               <button
@@ -1493,7 +1514,7 @@
               </button>
             </div>
             <p class="text-[11px] text-stone-500 dark:text-stone-400 leading-relaxed">
-              ※左の「⋮⋮」をドラッグして順番を並べ替えられます。「⤒」ボタンで最上部へ即移動できます。
+              ※チェックを外したサイトはプルダウンから非表示になります。左の「⋮⋮」をドラッグして並べ替え、「⤒」ボタンで最上部へ移動できます。
             </p>
             <div id="settings-shop-list" class="space-y-1.5 max-h-[340px] overflow-y-auto pr-0.5 select-none"></div>
           </div>
@@ -1648,13 +1669,13 @@
         { name: 'プレミアムバンダイ', enabled: true },
         { name: 'コトブキヤオンラインショップ', enabled: true },
         { name: 'アニプレックス オンライン', enabled: true },
-        { name: '駿河屋', enabled: true },
-        { name: 'メロンブックス', enabled: true },
-        { name: 'ヨドバシ.com', enabled: true },
-        { name: 'ビックカメラ.com', enabled: true },
-        { name: 'スクウェア・エニックス e-STORE', enabled: true },
-        { name: 'My Nintendo Store', enabled: true },
-        { name: 'BOOTH', enabled: true },
+        { name: '駿河屋', enabled: false },
+        { name: 'メロンブックス', enabled: false },
+        { name: 'ヨドバシ.com', enabled: false },
+        { name: 'ビックカメラ.com', enabled: false },
+        { name: 'スクウェア・エニックス e-STORE', enabled: false },
+        { name: 'My Nintendo Store', enabled: false },
+        { name: 'BOOTH', enabled: false },
       ];
 
       const now = new Date();
@@ -3037,6 +3058,251 @@
         return '';
       }
 
+      function toHalfWidthDigitsClient(str) {
+        return String(str || '').replace(/[０-９]/g, (ch) =>
+          String.fromCharCode(ch.charCodeAt(0) - 0xfee0)
+        );
+      }
+
+      function normalizeDateFromTextClient(raw) {
+        const s = toHalfWidthDigitsClient(raw).trim();
+        if (!s) return { expectedMonth: '', confirmedDate: '' };
+
+        const fullMatch = s.match(/(20\d{2})\s*[年\/\-]\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*日?/);
+        if (fullMatch) {
+          const y = Number(fullMatch[1]);
+          const m = Number(fullMatch[2]);
+          const d = Number(fullMatch[3]);
+          if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+            return {
+              expectedMonth: `${y}-${pad2(m)}`,
+              confirmedDate: `${y}-${pad2(m)}-${pad2(d)}`,
+            };
+          }
+        }
+
+        const ymMatch = s.match(/(20\d{2})\s*[年\/\-]\s*(\d{1,2})\s*月?/);
+        if (ymMatch) {
+          const y = Number(ymMatch[1]);
+          const m = Number(ymMatch[2]);
+          if (m >= 1 && m <= 12) {
+            return { expectedMonth: `${y}-${pad2(m)}`, confirmedDate: '' };
+          }
+        }
+
+        const shortYmMatch = s.match(/(?:^|[^\d])(\d{2})\s*年\s*(\d{1,2})\s*月/);
+        if (shortYmMatch) {
+          const y = 2000 + Number(shortYmMatch[1]);
+          const m = Number(shortYmMatch[2]);
+          if (y >= 2020 && y <= 2099 && m >= 1 && m <= 12) {
+            return { expectedMonth: `${y}-${pad2(m)}`, confirmedDate: '' };
+          }
+        }
+
+        return { expectedMonth: '', confirmedDate: '' };
+      }
+
+      function cleanProductTitleClient(rawTitle) {
+        return String(rawTitle || '')
+          .replace(/^Amazon\.co\.jp\s*[:：]\s*/i, '')
+          .replace(/^楽天ブックス\s*[:：]\s*/i, '')
+          .replace(/^【楽天市場】\s*/, '')
+          .replace(/\s*《[^》]*予約[^》]*》\s*/g, ' ')
+          .replace(/\s*【(?:送料無料|あみあみ限定特典|特典|発売済|在庫品)[^】]*】\s*/g, ' ')
+          .replace(/\s*\[[^\[\]]+\]\s*$/, '')
+          .replace(/\s*[-｜|]\s*(?:楽天ブックス|あみあみ|アニメイト通販|グッドスマイルカンパニー|プレミアムバンダイ|コトブキヤオンラインショップ|メロンブックス|BOOTH).*$/i, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function parsePastedPageText(rawText) {
+        const text = String(rawText || '').replace(/\r/g, '');
+        const lines = text
+          .split('\n')
+          .map((l) => l.replace(/[ \t\u3000]+/g, ' ').trim())
+          .filter(Boolean);
+
+        let shop = '';
+        if (/楽天ブックス/.test(text)) shop = '楽天ブックス';
+        else if (/あみあみ/.test(text)) shop = 'あみあみ';
+        else if (/アニメイト/.test(text)) shop = 'アニメイト';
+        else if (/Amazon\.co\.jp|のストアを表示/.test(text)) shop = 'Amazon';
+        else if (/グッドスマイルカンパニー/.test(text)) shop = 'グッドスマイルカンパニー';
+        else if (/プレミアムバンダイ/.test(text)) shop = 'プレミアムバンダイ';
+        else if (/コトブキヤオンラインショップ/.test(text)) shop = 'コトブキヤオンラインショップ';
+        else if (/駿河屋/.test(text)) shop = '駿河屋';
+        else if (/メロンブックス/.test(text)) shop = 'メロンブックス';
+        else if (/ヨドバシ\.com/.test(text)) shop = 'ヨドバシ.com';
+        else if (/BOOTH/.test(text)) shop = 'BOOTH';
+
+        let name = '';
+        let publisher = '';
+        let series = '';
+        let dateInfo = { expectedMonth: '', confirmedDate: '' };
+        let price = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const next = i + 1 < lines.length ? lines[i + 1] : '';
+          const next2 = i + 2 < lines.length ? lines[i + 2] : '';
+          const combined = `${line} ${next}`;
+
+          // 1. 発売日・お届け予定日
+          if (!dateInfo.expectedMonth) {
+            const amazonRel = line.match(/この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/);
+            if (amazonRel && amazonRel[1]) {
+              dateInfo = normalizeDateFromTextClient(amazonRel[1]);
+            } else if (/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\b/.test(line)) {
+              const m = combined.match(/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\s*[:：]?\s*(.+)$/);
+              if (m && m[1]) {
+                const parsed = normalizeDateFromTextClient(m[1]);
+                if (parsed.expectedMonth) dateInfo = parsed;
+              }
+            }
+          }
+
+          // 2. メーカー・販売元・ブランド名
+          if (!publisher) {
+            const storeMatch = line.match(/^(.{1,50})のストアを表示$/);
+            if (storeMatch && storeMatch[1]) {
+              publisher = storeMatch[1].trim();
+            } else if (/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?)\b/.test(line)) {
+              const m = combined.match(/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?)\s*[:：]?\s*(.+)$/);
+              if (m && m[1]) {
+                const val = m[1]
+                  .split(/\s+(?:関連作品|対応機種|JAN|発売日|シリーズ名|原作名|キャラ名)\s*[:：]?/)[0]
+                  .replace(/^[:：\s]+/, '')
+                  .trim();
+                if (val && val.length <= 60 && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様)$/.test(val)) {
+                  publisher = val;
+                }
+              }
+            }
+          }
+
+          // 3. 関連作品・原作名
+          if (!series && /^(?:関連作品|原作名)\b/.test(line)) {
+            const m = combined.match(/^(?:関連作品|原作名)\s*[:：]?\s*(.+)$/);
+            if (m && m[1]) {
+              const val = m[1]
+                .split(/\s+(?:販売元|発売元|対応機種|JAN|発売日|キャラ名|造形師)\s*[:：]?/)[0]
+                .replace(/≪[^≫]+≫/g, '')
+                .replace(/^[:：\s]+/, '')
+                .trim();
+              if (val && val.length <= 60 && !/^(?:キャラ名|造形師|製品仕様)$/.test(val)) {
+                series = val;
+              }
+            }
+          }
+
+          // 4. 価格抽出（あみあみ「販売価格」優先）
+          if (!price && /^販売価格$/.test(line)) {
+            const pm = `${next} ${next2}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
+            if (pm && pm[1]) {
+              price = Number(pm[1].replace(/,/g, '')) || 0;
+            }
+          }
+        }
+
+        // 税込価格の汎用抽出（参考小売価格の行を除外）
+        if (!price) {
+          for (const line of lines) {
+            if (/参考小売価格|参考価格|定価/.test(line)) continue;
+            const taxM =
+              line.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/) ||
+              line.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*税込/);
+            if (taxM && taxM[1]) {
+              const p = Number(taxM[1].replace(/,/g, ''));
+              if (Number.isFinite(p) && p >= 100 && p <= 5000000) {
+                price = p;
+                break;
+              }
+            }
+          }
+        }
+
+        // 5. 商品名の推測（ナビゲーション・見出し行をスキップ）
+        const ignoreTitleRe =
+          /^(?:楽天ブックス|楽天市場|あみあみ|アニメイト|Amazon\.co\.jp|ホーム|トップ|メニュー|検索|ログイン|新規会員登録|カート|お気に入り|買い物かご|閲覧履歴|ヘルプ|マイページ|予約注文する|お気に入りに追加|参考小売価格|参考価格|販売価格|ポイント|販売ステータス|購入制限|備考|商品コード|JANコード|JAN|発売日|ブランド名|シリーズ名|原作名|キャラ名|造形師|関連作品|販売元|発売元|対応機種等|商品説明|仕様|レビュー|カスタマーレビュー|無料配送|お届け|在庫状況|数量|シェア|ツイート|LINE)/;
+
+        for (const line of lines) {
+          if (line.length < 6 || line.length > 180) continue;
+          if (ignoreTitleRe.test(line)) continue;
+          if (/^[>＞\/｜|・\-\s\d,円()（）:：]+$/.test(line)) continue;
+          if (/のストアを表示$/.test(line)) continue;
+          if (/^https?:\/\//i.test(line)) continue;
+          // フィギュア・グッズらしいキーワードを含む行を最優先
+          if (
+            /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻)/i.test(
+              line
+            )
+          ) {
+            name = cleanProductTitleClient(line);
+            break;
+          }
+        }
+
+        if (!name) {
+          for (const line of lines) {
+            if (line.length >= 8 && line.length <= 140 && !ignoreTitleRe.test(line) && !/^https?:\/\//i.test(line)) {
+              name = cleanProductTitleClient(line);
+              break;
+            }
+          }
+        }
+
+        const maker =
+          publisher && series && publisher !== series ? `${publisher} / ${series}` : publisher || series;
+
+        return { shop, name, maker, expectedMonth: dateInfo.expectedMonth, confirmedDate: dateInfo.confirmedDate, price };
+      }
+
+      function applyParsedTextToForm(rawText) {
+        const trimmed = String(rawText || '').trim();
+        if (!trimmed) {
+          showToast('商品ページの文章をコピーして貼り付けてください', 'warning');
+          return;
+        }
+
+        const parsed = parsePastedPageText(trimmed);
+        const filled = [];
+
+        if (parsed.shop) {
+          syncShopSelectOptions(parsed.shop);
+          filled.push('ショップ');
+        }
+        if (parsed.name) {
+          document.getElementById('field-name').value = parsed.name;
+          filled.push('商品名');
+        }
+        if (parsed.maker) {
+          document.getElementById('field-maker').value = parsed.maker;
+          filled.push('メーカー');
+        }
+        if (parsed.expectedMonth) {
+          document.getElementById('field-expected-month').value = parsed.expectedMonth;
+          filled.push('到着予定月');
+        }
+        if (parsed.confirmedDate) {
+          document.getElementById('field-confirmed-date').value = parsed.confirmedDate;
+          filled.push('確定発送日');
+        }
+        if (parsed.price > 0) {
+          document.getElementById('field-price').value = parsed.price;
+          updateSubtotalPreview();
+          filled.push('単価');
+        }
+
+        const pasteBox = document.getElementById('field-paste-extract');
+        if (pasteBox) pasteBox.value = '';
+
+        if (filled.length > 0) {
+          showToast(`貼り付けた文面から「${filled.join('・')}」を自動入力しました`, 'success');
+        } else {
+          showToast('文面から該当項目を検出できませんでした（手動で入力してください）', 'warning');
+        }
+      }
+
       async function handleFetchUrlMetadata() {
         const urlInput = document.getElementById('field-order-url');
         const btn = document.getElementById('btn-fetch-url-meta');
@@ -3165,6 +3431,8 @@
           document.getElementById('field-price').value = '';
           document.getElementById('field-quantity').value = 1;
           document.getElementById('field-order-url').value = '';
+          const pasteBox = document.getElementById('field-paste-extract');
+          if (pasteBox) pasteBox.value = '';
           document.getElementById('field-memo').value = '';
         }
 
@@ -3631,6 +3899,18 @@
         document.getElementById('btn-duplicate-item')?.addEventListener('click', duplicateCurrentItem);
         document.getElementById('btn-add-google-cal')?.addEventListener('click', openGoogleCalendarForCurrentItem);
         document.getElementById('btn-fetch-url-meta')?.addEventListener('click', handleFetchUrlMetadata);
+
+        const pasteExtractEl = document.getElementById('field-paste-extract');
+        document.getElementById('btn-parse-paste-text')?.addEventListener('click', () => {
+          applyParsedTextToForm(pasteExtractEl ? pasteExtractEl.value : '');
+        });
+        pasteExtractEl?.addEventListener('paste', (e) => {
+          const pasted = e.clipboardData ? e.clipboardData.getData('text') : '';
+          if (pasted) {
+            e.preventDefault();
+            applyParsedTextToForm(pasted);
+          }
+        });
 
         document.getElementById('field-shop-select')?.addEventListener('change', (e) => {
           const wrap = document.getElementById('field-shop-custom-wrap');
