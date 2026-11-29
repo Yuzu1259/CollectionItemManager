@@ -366,10 +366,12 @@ function extractRakutenBooksData(html) {
 
   for (let i = 0; i < plainLines.length; i++) {
     const line = plainLines[i];
-    const combined = i + 1 < plainLines.length ? `${line} ${plainLines[i + 1]}` : line;
+    const next = i + 1 < plainLines.length ? plainLines[i + 1] : '';
+    const next2 = i + 2 < plainLines.length ? plainLines[i + 2] : '';
+    const combined = `${line} ${next} ${next2}`.trim();
 
-    if (!result.dateInfo.expectedMonth && /^発売日\b/.test(line)) {
-      const m = combined.match(/^発売日\s*[:：]\s*(.+)$/);
+    if (!result.dateInfo.expectedMonth && /^発売日(?:\s*[:：].*)?$/.test(line)) {
+      const m = combined.match(/^発売日\s*[:：]?\s*(.+)$/);
       if (m && m[1]) {
         const parsed = normalizeDateString(m[1]);
         if (parsed.expectedMonth) {
@@ -378,20 +380,26 @@ function extractRakutenBooksData(html) {
       }
     }
 
-    if (!publisher && /^(?:販売元|発売元|メーカー|出版社)\b/.test(line)) {
-      const m = combined.match(/^(?:販売元|発売元|メーカー|出版社)\s*[:：]\s*([^\n]+)$/);
+    if (!publisher && /^(?:販売元|発売元|メーカー|出版社)(?:\s*[:：].*)?$/.test(line)) {
+      const m = combined.match(/^(?:販売元|発売元|メーカー|出版社)\s*[:：]?\s*([^\n]+)$/);
       if (m && m[1]) {
-        const val = m[1].split(/\s+(?:関連作品|対応機種|JAN|発売日)\s*[:：]/)[0].trim();
-        if (val && val.length <= 60) {
+        const val = m[1]
+          .split(/\s+(?:関連作品|対応機種等?|JANコード?|JAN|発売日)\s*[:：]?/)[0]
+          .replace(/^[:：\s]+/, '')
+          .trim();
+        if (val && val.length <= 60 && !/^(?:関連作品|対応機種等?|JAN)$/.test(val)) {
           publisher = val;
         }
       }
     }
 
-    if (!series && /^関連作品\b/.test(line)) {
-      const m = combined.match(/^関連作品\s*[:：]\s*([^\n]+)$/);
+    if (!series && /^関連作品(?:\s*[:：].*)?$/.test(line)) {
+      const m = combined.match(/^関連作品\s*[:：]?\s*([^\n]+)$/);
       if (m && m[1]) {
-        const val = m[1].split(/\s+(?:販売元|発売元|対応機種|JAN|発売日)\s*[:：]/)[0].trim();
+        const val = m[1]
+          .split(/\s+(?:販売元|発売元|対応機種等?|JANコード?|JAN|発売日)\s*[:：]?/)[0]
+          .replace(/^[:：\s]+/, '')
+          .trim();
         if (val && val.length <= 60) {
           series = val;
         }
