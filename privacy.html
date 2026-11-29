@@ -41,7 +41,6 @@
     };
   </script>
   <script>
-    // アプリ本体のテーマ・デザインモード設定を引き継ぐ
     (function () {
       try {
         const savedTheme = localStorage.getItem('figure_arrival_calendar_theme');
@@ -249,6 +248,7 @@
             <li><strong class="text-stone-900 dark:text-white">Google Fonts / Tailwind CSS CDN：</strong>フォントおよびUIデザインの表示のため</li>
             <li><strong class="text-stone-900 dark:text-white">Google Identity Services / Google Drive API：</strong>任意のクラウド同期機能（OAuth認証およびデータ同期）のため</li>
             <li><strong class="text-stone-900 dark:text-white">Google カレンダー：</strong>ユーザーが「Googleカレンダーに追加」ボタンを押下した際のスケジュール作成画面遷移のため</li>
+            <li><strong class="text-stone-900 dark:text-white">商品URLメタ情報取得機能（Cloudflare Pages Functions）：</strong>ユーザーが任意で「✨ 自動取得」ボタンを押下した際、入力された各通販サイト（楽天ブックス・あみあみ・アニメイト・Amazon等）の公開ページから商品名・メーカー・発売日・価格等のメタ情報を読み取るために一時的な通信が発生します（入力されたURLや取得結果はサーバーに記録・保存されません）</li>
           </ul>
         </section>
 

@@ -41,7 +41,6 @@
     };
   </script>
   <script>
-    // アプリ本体のテーマ・デザインモード設定を引き継ぐ
     (function () {
       try {
         const savedTheme = localStorage.getItem('figure_arrival_calendar_theme');
@@ -191,7 +190,7 @@
               <span>予約アイテムを登録</span>
             </div>
             <p class="text-xs sm:text-[13px] text-stone-600 dark:text-stone-300 leading-relaxed">
-              画面右上の<strong>「＋ 新規登録」</strong>（またはカレンダーの日付セル）から、商品名・購入ショップ・到着予定月・単価・数量を入力します。発送日がまだ決まっていない場合は<strong>「到着予定月」だけ選んで登録</strong>できます。
+              画面右上の<strong>「＋ 新規登録」</strong>から、商品名・ショップ・到着予定月・単価を入力します。商品ページのURLを貼って<strong>「✨ 自動取得」</strong>を押すと、商品名や発売日・価格も自動入力できます。
             </p>
           </div>
 
@@ -225,16 +224,16 @@
         </h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
           <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <div class="font-bold text-stone-900 dark:text-white">📋 複製して新規登録</div>
+            <div class="font-bold text-stone-900 dark:text-white">✨ 商品URLからの自動取得</div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              同じ作品・同じショップ・同じ発売月で複数のグッズを予約した際は、編集モーダル上部の「複製して新規登録」を押すと、ショップや予定月を引き継いだまま連続で登録できます。
+              楽天ブックス・あみあみ・アニメイト・Amazon・グッドスマイルカンパニー・プレミアムバンダイ・コトブキヤ・駿河屋・メロンブックス・ヨドバシ・BOOTH等の商品ページURLを貼り付けて「✨ 自動取得」を押すと、ショップ名・商品名・メーカー・発売日・価格を自動入力します。
             </p>
           </div>
 
           <div class="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1">
-            <div class="font-bold text-stone-900 dark:text-white">🔗 注文・商品URLリンク登録</div>
+            <div class="font-bold text-stone-900 dark:text-white">📋 複製して新規登録</div>
             <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-              ショップの注文履歴ページや商品ページのURLを登録しておくと、一覧やサイドバーの「注文URL ↗」ボタンからワンタップで照会ページを開けます。
+              同じ作品・同じショップ・同じ発売月で複数のグッズを予約した際は、編集モーダル上部の「複製して新規登録」を押すと、ショップや予定月を引き継いだまま連続で登録できます。
             </p>
           </div>
 
@@ -274,6 +273,16 @@
 
           <details class="group rounded-xl bg-stone-50/90 dark:bg-stone-900/60 border border-stone-200/90 dark:border-stone-800 px-4 py-3">
             <summary class="font-bold text-stone-900 dark:text-stone-100 cursor-pointer list-none flex items-center justify-between gap-2">
+              <span>Q. 「✨ 自動取得」で一部の項目が入力されないサイトがあるのはなぜですか？</span>
+              <span class="text-stone-400 group-open:rotate-180 transition-transform text-xs">▼</span>
+            </summary>
+            <p class="mt-2.5 pt-2.5 border-t border-stone-200/70 dark:border-stone-800 text-xs sm:text-[13px] text-stone-600 dark:text-stone-300 leading-relaxed">
+              サイト側のアクセス制限仕様やログインが必要なマイページURLの場合、ページ内部の発売日や価格まで読み取れないことがあります。その場合もURLから購入ショップの自動判定は行われますので、不足している項目のみ手動で補完してご登録ください。
+            </p>
+          </details>
+
+          <details class="group rounded-xl bg-stone-50/90 dark:bg-stone-900/60 border border-stone-200/90 dark:border-stone-800 px-4 py-3">
+            <summary class="font-bold text-stone-900 dark:text-stone-100 cursor-pointer list-none flex items-center justify-between gap-2">
               <span>Q. スマホとパソコンで同じ予約データを共有できますか？</span>
               <span class="text-stone-400 group-open:rotate-180 transition-transform text-xs">▼</span>
             </summary>
@@ -306,7 +315,7 @@
 
       <!-- 関連リンク -->
       <div class="pt-6 border-t border-stone-200 dark:border-stone-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400">
-        <div>最終更新日：2026年11月28日</div>
+        <div>最終更新日：2026年11月29日</div>
         <div class="flex flex-wrap items-center gap-4">
           <a href="./terms.html" class="font-semibold text-indigo-600 dark:text-indigo-300 hover:underline">
             利用規約を見る →
