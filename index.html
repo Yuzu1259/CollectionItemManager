@@ -3166,14 +3166,14 @@
             const storeMatch = line.match(/^(.{1,50})のストアを表示$/);
             if (storeMatch && storeMatch[1]) {
               publisher = storeMatch[1].trim();
-            } else if (/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?)\b/.test(line)) {
-              const m = combined.match(/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?)\s*[:：]?\s*(.+)$/);
+            } else if (/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)\b/.test(line)) {
+              const m = combined.match(/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)\s*[:：]?\s*(.+)$/);
               if (m && m[1]) {
                 const val = m[1]
-                  .split(/\s+(?:関連作品|対応機種|JAN|発売日|シリーズ名|原作名|キャラ名)\s*[:：]?/)[0]
+                  .split(/\s+(?:関連作品|対応機種|JAN|発売日|シリーズ名|原作名|キャラ名|ページ数|インストアコード)\s*[:：]?/)[0]
                   .replace(/^[:：\s]+/, '')
                   .trim();
-                if (val && val.length <= 60 && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様)$/.test(val)) {
+                if (val && val.length <= 60 && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様|関連作品|対応機種)$/.test(val)) {
                   publisher = val;
                 }
               }
@@ -3195,21 +3195,34 @@
             }
           }
 
-          // 4. 価格抽出（あみあみ「販売価格」優先）
-          if (!price && /^販売価格$/.test(line)) {
+          // 4. 価格抽出（あみあみ「販売価格」および楽天ブックス等の改行「〇〇円 / （税込）」対応）
+          if (!price && /^(?:販売価格|価格|税込価格)$/.test(line)) {
             const pm = `${next} ${next2}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
             if (pm && pm[1]) {
               price = Number(pm[1].replace(/,/g, '')) || 0;
+            }
+          }
+          if (!price && !/参考小売価格|参考価格|定価|ポイント|送料|クーポン/.test(line)) {
+            const tax2Line = combined.match(
+              /^([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/
+            );
+            if (tax2Line && tax2Line[1]) {
+              const p = Number(tax2Line[1].replace(/,/g, ''));
+              if (Number.isFinite(p) && p >= 100 && p <= 5000000) {
+                price = p;
+              }
             }
           }
         }
 
         // 税込価格の汎用抽出（参考小売価格の行を除外）
         if (!price) {
-          for (const line of lines) {
-            if (/参考小売価格|参考価格|定価/.test(line)) continue;
+          for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const next = i + 1 < lines.length ? lines[i + 1] : '';
+            if (/参考小売価格|参考価格|定価|ポイント|送料/.test(line)) continue;
             const taxM =
-              line.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/) ||
+              `${line} ${next}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/) ||
               line.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*税込/);
             if (taxM && taxM[1]) {
               const p = Number(taxM[1].replace(/,/g, ''));
@@ -3221,30 +3234,53 @@
           }
         }
 
-        // 5. 商品名の推測（ナビゲーション・見出し行をスキップ）
+        // 5. 商品名の推測（楽天ブックス等のヘッダー・ナビゲーション・見出し行を除外）
         const ignoreTitleRe =
-          /^(?:楽天ブックス|楽天市場|あみあみ|アニメイト|Amazon\.co\.jp|ホーム|トップ|メニュー|検索|ログイン|新規会員登録|カート|お気に入り|買い物かご|閲覧履歴|ヘルプ|マイページ|予約注文する|お気に入りに追加|参考小売価格|参考価格|販売価格|ポイント|販売ステータス|購入制限|備考|商品コード|JANコード|JAN|発売日|ブランド名|シリーズ名|原作名|キャラ名|造形師|関連作品|販売元|発売元|対応機種等|商品説明|仕様|レビュー|カスタマーレビュー|無料配送|お届け|在庫状況|数量|シェア|ツイート|LINE)/;
+          /^(?:楽天ブックス|楽天市場|楽天Kobo|Rakuten|スーパーDEAL|電子書籍|DVD・ブルーレイ|PCソフト・周辺機器|バーゲン本|お買い物マラソン|楽天スーパーSALE|送料無料|予約受付中|ご注文できない商品|再入荷のお知らせ|あみあみ|アニメイト|Amazon\.co\.jp|ホーム|トップ|メニュー|検索|ログイン|新規会員登録|会員情報|購入履歴|カート|お気に入り|買い物かご|閲覧履歴|ヘルプ|マイページ|予約注文する|お気に入りに追加|参考小売価格|参考価格|販売価格|税込価格|ポイント|販売ステータス|購入制限|備考|商品情報|商品の説明|商品詳細|商品説明|仕様|基本情報|商品コード|JANコード|JAN|インストアコード|発売日|発売予定日|発売時期|ブランド名|シリーズ名|原作名|キャラ名|造形師|関連作品|販売元|発売元|出版社|著者|対応機種|対応機種等|レビュー|カスタマーレビュー|みんなのレビュー|無料配送|お届け|在庫状況|数量|シェア|ツイート|LINE|この商品を見た人は|関連商品|キャンペーン)/;
 
-        for (const line of lines) {
-          if (line.length < 6 || line.length > 180) continue;
-          if (ignoreTitleRe.test(line)) continue;
-          if (/^[>＞\/｜|・\-\s\d,円()（）:：]+$/.test(line)) continue;
-          if (/のストアを表示$/.test(line)) continue;
-          if (/^https?:\/\//i.test(line)) continue;
-          // フィギュア・グッズらしいキーワードを含む行を最優先
-          if (
-            /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻)/i.test(
-              line
-            )
-          ) {
-            name = cleanProductTitleClient(line);
-            break;
+        const isCandidateTitleLine = (line) => {
+          if (line.length < 4 || line.length > 180) return false;
+          if (ignoreTitleRe.test(line)) return false;
+          if (/^[>＞\/｜|・\-\s\d,円()（）:：]+$/.test(line)) return false;
+          if (/のストアを表示$/.test(line)) return false;
+          if (/^https?:\/\//i.test(line)) return false;
+          if (/^(?:20\d{2}年|\d{1,3}(?:,\d{3})+円|（税込）|\(税込\)|ポイント|獲得予定)/.test(line)) return false;
+          if (/^(?:本|雑誌|洋書|CD|DVD|ゲーム|玩具|グッズ)\s*[>＞]/.test(line)) return false;
+          return true;
+        };
+
+        // 楽天ブックス等の場合、「商品情報」セクション直後の行が正式商品名になっていることが多い
+        for (let i = 0; i < lines.length - 1; i++) {
+          if (/^(?:商品情報|基本情報)$/.test(lines[i])) {
+            for (let j = i + 1; j <= Math.min(i + 4, lines.length - 1); j++) {
+              if (isCandidateTitleLine(lines[j]) && !/^(?:発売日|販売元|発売元|メーカー|関連作品|JAN|対応機種)/.test(lines[j])) {
+                name = cleanProductTitleClient(lines[j]);
+                break;
+              }
+            }
+            if (name) break;
           }
         }
 
+        // フィギュア・グッズ系キーワードを含む行を優先検索
         if (!name) {
           for (const line of lines) {
-            if (line.length >= 8 && line.length <= 140 && !ignoreTitleRe.test(line) && !/^https?:\/\//i.test(line)) {
+            if (!isCandidateTitleLine(line)) continue;
+            if (
+              /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻|限定特典)/i.test(
+                line
+              )
+            ) {
+              name = cleanProductTitleClient(line);
+              break;
+            }
+          }
+        }
+
+        // それでも見つからない場合は、最初に見つかった妥当なタイトル行を採用
+        if (!name) {
+          for (const line of lines) {
+            if (isCandidateTitleLine(line) && line.length >= 6) {
               name = cleanProductTitleClient(line);
               break;
             }
