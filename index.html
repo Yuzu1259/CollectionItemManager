@@ -3062,24 +3062,51 @@
       function detectShopNameFromUrl(rawUrl) {
         try {
           const h = new URL(rawUrl).hostname.toLowerCase();
-          if (h.includes('books.rakuten.co.jp')) return '楽天ブックス';
-          if (h.includes('rakuten.co.jp')) return '楽天市場';
-          if (h.includes('amiami.jp')) return 'あみあみ';
-          if (h.includes('animate-onlineshop.jp')) return 'アニメイト';
-          if (h.includes('amazon.co.jp') || h.includes('amzn.')) return 'Amazon';
-          if (h.includes('goodsmile.com') || h.includes('goodsmile.info')) return 'グッドスマイルカンパニー';
-          if (h.includes('p-bandai.jp')) return 'プレミアムバンダイ';
-          if (h.includes('kotobukiya.co.jp')) return 'コトブキヤオンラインショップ';
-          if (h.includes('aniplex.co.jp') || h.includes('aniplexplus.com')) return 'アニプレックス オンライン';
-          if (h.includes('suruga-ya.jp')) return '駿河屋';
-          if (h.includes('melonbooks.co.jp')) return 'メロンブックス';
-          if (h.includes('yodobashi.com')) return 'ヨドバシ.com';
-          if (h.includes('biccamera.com')) return 'ビックカメラ.com';
-          if (h.includes('square-enix.com')) return 'スクウェア・エニックス e-STORE';
-          if (h.includes('nintendo.com')) return 'My Nintendo Store';
-          if (h.includes('booth.pm')) return 'BOOTH';
+          const domainRules = [
+            ['books.rakuten.co.jp', '楽天ブックス'],
+            ['rakuten.co.jp', '楽天市場'],
+            ['amiami.jp', 'あみあみ'],
+            ['animate-onlineshop.jp', 'アニメイト'],
+            ['amazon.co.jp', 'Amazon'],
+            ['amzn.', 'Amazon'],
+            ['goodsmile.com', 'グッドスマイルカンパニー'],
+            ['goodsmile.info', 'グッドスマイルカンパニー'],
+            ['p-bandai.jp', 'プレミアムバンダイ'],
+            ['kotobukiya.co.jp', 'コトブキヤオンラインショップ'],
+            ['aniplex.co.jp', 'アニプレックス オンライン'],
+            ['aniplexplus.com', 'アニプレックス オンライン'],
+            ['suruga-ya.jp', '駿河屋'],
+            ['melonbooks.co.jp', 'メロンブックス'],
+            ['yodobashi.com', 'ヨドバシ.com'],
+            ['biccamera.com', 'ビックカメラ.com'],
+            ['square-enix.com', 'スクウェア・エニックス e-STORE'],
+            ['nintendo.com', 'My Nintendo Store'],
+            ['booth.pm', 'BOOTH'],
+          ];
+          const hit = domainRules.find(([domain]) => h.includes(domain));
+          if (hit) return hit[1];
         } catch (e) {}
         return '';
+      }
+
+      function detectShopNameFromText(text) {
+        const textRules = [
+          [/楽天ブックス/, '楽天ブックス'],
+          [/楽天市場/, '楽天市場'],
+          [/あみあみ/, 'あみあみ'],
+          [/アニメイト/, 'アニメイト'],
+          [/Amazon\.co\.jp|のストアを表示/, 'Amazon'],
+          [/グッドスマイルカンパニー/, 'グッドスマイルカンパニー'],
+          [/プレミアムバンダイ/, 'プレミアムバンダイ'],
+          [/コトブキヤオンラインショップ/, 'コトブキヤオンラインショップ'],
+          [/駿河屋/, '駿河屋'],
+          [/メロンブックス/, 'メロンブックス'],
+          [/ヨドバシ\.com/, 'ヨドバシ.com'],
+          [/ビックカメラ\.com/, 'ビックカメラ.com'],
+          [/BOOTH/, 'BOOTH'],
+        ];
+        const hit = textRules.find(([re]) => re.test(text));
+        return hit ? hit[1] : '';
       }
 
       function extractNameFromUrlPathClient(rawUrl) {
@@ -3168,20 +3195,7 @@
           .map((l) => l.replace(/[ \t\u3000]+/g, ' ').trim())
           .filter(Boolean);
 
-        let shop = '';
-        if (/楽天ブックス/.test(text)) shop = '楽天ブックス';
-        else if (/楽天市場/.test(text)) shop = '楽天市場';
-        else if (/あみあみ/.test(text)) shop = 'あみあみ';
-        else if (/アニメイト/.test(text)) shop = 'アニメイト';
-        else if (/Amazon\.co\.jp|のストアを表示/.test(text)) shop = 'Amazon';
-        else if (/グッドスマイルカンパニー/.test(text)) shop = 'グッドスマイルカンパニー';
-        else if (/プレミアムバンダイ/.test(text)) shop = 'プレミアムバンダイ';
-        else if (/コトブキヤオンラインショップ/.test(text)) shop = 'コトブキヤオンラインショップ';
-        else if (/駿河屋/.test(text)) shop = '駿河屋';
-        else if (/メロンブックス/.test(text)) shop = 'メロンブックス';
-        else if (/ヨドバシ\.com/.test(text)) shop = 'ヨドバシ.com';
-        else if (/ビックカメラ\.com/.test(text)) shop = 'ビックカメラ.com';
-        else if (/BOOTH/.test(text)) shop = 'BOOTH';
+        const shop = detectShopNameFromText(text);
 
         const priorityNameCandidates = [];
         const secondaryNameCandidates = [];
@@ -4295,6 +4309,12 @@
         document.getElementById('btn-clear-confirmed-date')?.addEventListener('click', () => {
           const dateEl = document.getElementById('field-confirmed-date');
           if (dateEl) dateEl.value = '';
+        });
+        document.getElementById('field-shop-select')?.addEventListener('change', (e) => {
+          const customWrap = document.getElementById('field-shop-custom-wrap');
+          if (customWrap) {
+            customWrap.classList.toggle('hidden', e.target.value !== 'その他');
+          }
         });
 
         document.getElementById('btn-delete-trigger')?.addEventListener('click', () => {
