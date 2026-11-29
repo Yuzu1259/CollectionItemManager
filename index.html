@@ -3208,13 +3208,13 @@
           const line = lines[i];
           const next = i + 1 < lines.length ? lines[i + 1] : '';
           const next2 = i + 2 < lines.length ? lines[i + 2] : '';
-          const combined = `${line} ${next}`;
+          const combined = `${line} ${next} ${next2}`.trim();
 
           // 1. 発売日・お届け予定日（複数候補を収集）
           const amazonRel = line.match(/この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/);
           if (amazonRel && amazonRel[1]) {
             addDateCandidate(normalizeDateFromTextClient(amazonRel[1]));
-          } else if (/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\b/.test(line)) {
+          } else if (/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)(?:\s*[:：].*)?$/.test(line)) {
             const m = combined.match(/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\s*[:：]?\s*(.+)$/);
             if (m && m[1]) addDateCandidate(normalizeDateFromTextClient(m[1]));
           } else {
@@ -3224,19 +3224,19 @@
             }
           }
 
-          // 2. メーカー・販売元・ブランド名
+          // 2. メーカー・販売元・ブランド名（改行区切りの「販売元 / ： / 〇〇」にも対応）
           if (!publisher) {
             const storeMatch = line.match(/^(.{1,50})のストアを表示$/);
             if (storeMatch && storeMatch[1]) {
               publisher = storeMatch[1].trim();
-            } else if (/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)\b/.test(line)) {
+            } else if (/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)(?:\s*[:：].*)?$/.test(line)) {
               const m = combined.match(/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)\s*[:：]?\s*(.+)$/);
               if (m && m[1]) {
                 const val = m[1]
-                  .split(/\s+(?:関連作品|対応機種|JAN|発売日|シリーズ名|原作名|キャラ名|ページ数|インストアコード)\s*[:：]?/)[0]
+                  .split(/\s+(?:関連作品|対応機種等?|JANコード?|JAN|発売日|シリーズ名|原作名|キャラ名|ページ数|インストアコード)\s*[:：]?/)[0]
                   .replace(/^[:：\s]+/, '')
                   .trim();
-                if (val && val.length <= 60 && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様|関連作品|対応機種)$/.test(val)) {
+                if (val && val.length <= 60 && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様|関連作品|対応機種等?|JAN)$/.test(val)) {
                   publisher = val;
                 }
               }
@@ -3244,11 +3244,11 @@
           }
 
           // 3. 関連作品・原作名
-          if (!series && /^(?:関連作品|原作名)\b/.test(line)) {
+          if (!series && /^(?:関連作品|原作名)(?:\s*[:：].*)?$/.test(line)) {
             const m = combined.match(/^(?:関連作品|原作名)\s*[:：]?\s*(.+)$/);
             if (m && m[1]) {
               const val = m[1]
-                .split(/\s+(?:販売元|発売元|対応機種|JAN|発売日|キャラ名|造形師)\s*[:：]?/)[0]
+                .split(/\s+(?:販売元|発売元|対応機種等?|JANコード?|JAN|発売日|キャラ名|造形師)\s*[:：]?/)[0]
                 .replace(/≪[^≫]+≫/g, '')
                 .replace(/^[:：\s]+/, '')
                 .trim();
