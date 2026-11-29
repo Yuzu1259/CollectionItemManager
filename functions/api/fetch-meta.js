@@ -346,10 +346,15 @@ function extractRakutenBooksData(html) {
     price: 0,
   };
 
-  // 1. 商品タイトル（<h1 id="productTitle"> や og:title から抽出）
-  const h1Match = html.match(/<h1[^>]*id=["']productTitle["'][^>]*>([\s\S]*?)<\/h1>/i);
+  // 1. 商品タイトル（<h1 id="productTitle"> や <h1> から抽出）
+  const h1Match =
+    html.match(/<h1[^>]*id=["']productTitle["'][^>]*>([\s\S]*?)<\/h1>/i) ||
+    html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   if (h1Match && h1Match[1]) {
-    result.name = stripTags(h1Match[1]);
+    const candidate = stripTags(h1Match[1]).replace(/^楽天ブックス\s*[:：]\s*/i, '').trim();
+    if (candidate && candidate.length > 2 && !/^楽天ブックス$/.test(candidate)) {
+      result.name = candidate;
+    }
   }
 
   // 2. HTMLタグを改行付きテキストに変換して「項目名 ： 値」を安全に抽出
@@ -370,7 +375,6 @@ function extractRakutenBooksData(html) {
 
   for (let i = 0; i < plainLines.length; i++) {
     const line = plainLines[i];
-    // 同じ行に「発売日 ： 2026年12月頃」とある場合、または次の行に値がある場合の両方に対応
     const combined = i + 1 < plainLines.length ? `${line} ${plainLines[i + 1]}` : line;
 
     if (!result.dateInfo.expectedMonth && /^発売日\b/.test(line)) {
@@ -425,6 +429,41 @@ function extractRakutenBooksData(html) {
 }
 
 /**
+ * 楽天ブックスのHTMLを取得（計測パラメータ除去＆検索フォールバック付き）
+ */
+async function fetchRakutenBooksHtml(parsedUrl, baseHeaders) {
+  const rbIdMatch = parsedUrl.pathname.match(/\/rb\/(\d+)/);
+  const candidateUrls = [];
+  if (rbIdMatch && rbIdMatch[1]) {
+    candidateUrls.push(`https://books.rakuten.co.jp/rb/${rbIdMatch[1]}/`);
+  }
+  candidateUrls.push(parsedUrl.toString());
+  if (rbIdMatch && rbIdMatch[1]) {
+    candidateUrls.push(`https://books.rakuten.co.jp/search?sitem=${rbIdMatch[1]}`);
+  }
+
+  for (const target of candidateUrls) {
+    try {
+      const res = await fetch(target, {
+        headers: {
+          ...baseHeaders,
+          Referer: 'https://books.rakuten.co.jp/',
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) continue;
+      const buffer = await res.arrayBuffer();
+      const html = decodeHtmlBuffer(buffer, res.headers.get('content-type') || '');
+      if (html && html.length > 500 && !/Access Denied|Reference #/i.test(html)) {
+        return html;
+      }
+    } catch (e) {}
+  }
+  return '';
+}
+
+/**
  * Amazon.co.jp 専用パーサー（商品名・ブランドストア・発売予定日・税込価格）
  */
 function extractAmazonData(html, parsedUrl) {
@@ -445,20 +484,25 @@ function extractAmazonData(html, parsedUrl) {
   }
 
   // 2. ブランド / メーカー（「壽屋(KOTOBUKIYA)のストアを表示」または「ブランド: 〇〇」）
-  const bylineMatch = html.match(/<a[^>]*id=["']bylineInfo["'][^>]*>([\s\S]*?)<\/a>/i);
-  if (bylineMatch && bylineMatch[1]) {
-    const rawByline = stripTags(bylineMatch[1])
+  const cleanAmazonBrand = (raw) =>
+    stripTags(raw)
+      .replace(/^title\s*=\s*["']?/i, '')
+      .replace(/^["'「『]+|["'」』]+$/g, '')
       .replace(/のストアを表示\s*$/, '')
       .replace(/^ブランド\s*[:：]\s*/, '')
       .trim();
+
+  const bylineMatch = html.match(/<a[^>]*id=["']bylineInfo["'][^>]*>([\s\S]*?)<\/a>/i);
+  if (bylineMatch && bylineMatch[1]) {
+    const rawByline = cleanAmazonBrand(bylineMatch[1]);
     if (rawByline && rawByline.length <= 60) {
       result.maker = rawByline;
     }
   }
   if (!result.maker) {
-    const storeTextMatch = html.match(/([^\s<>「」『』]{1,50})のストアを表示/);
+    const storeTextMatch = html.match(/[>「『"]([^<>「」『』"']{1,50})のストアを表示/);
     if (storeTextMatch && storeTextMatch[1]) {
-      result.maker = decodeHtmlEntities(storeTextMatch[1]).trim();
+      result.maker = cleanAmazonBrand(storeTextMatch[1]);
     }
   }
 
@@ -507,8 +551,77 @@ function extractAmazonData(html, parsedUrl) {
 }
 
 /**
- * あみあみ（amiami.jp）専用パーサー（タイトル・販売価格・発売日・ブランド名/原作名）
+ * あみあみ（amiami.jp）公開API＆HTMLパーサー（タイトル・販売価格・発売日・ブランド名/原作名）
  */
+async function fetchAmiamiApiData(parsedUrl) {
+  const result = {
+    name: '',
+    maker: '',
+    dateInfo: { expectedMonth: '', confirmedDate: '' },
+    price: 0,
+  };
+
+  try {
+    const scode = parsedUrl.searchParams.get('scode') || parsedUrl.searchParams.get('gcode') || '';
+    if (!scode) return result;
+
+    const paramName = parsedUrl.searchParams.get('scode') ? 'scode' : 'gcode';
+    const apiUrl = `https://api.amiami.com/api/v1.0/item?${paramName}=${encodeURIComponent(scode)}&lang=jp`;
+    const res = await fetch(apiUrl, {
+      headers: {
+        'X-User-Key': 'amiami_dev',
+        Accept: 'application/json, text/plain, */*',
+        Referer: 'https://www.amiami.jp/',
+        Origin: 'https://www.amiami.jp',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      },
+      signal: AbortSignal.timeout(7000),
+    });
+
+    if (!res.ok) return result;
+    const data = await res.json();
+    const item = data && data.item ? data.item : null;
+    if (!item) return result;
+
+    if (item.sname) {
+      result.name = decodeHtmlEntities(String(item.sname));
+    }
+
+    const brand = item.maker_name ? decodeHtmlEntities(String(item.maker_name)).trim() : '';
+    const seriesTitle = item.orgi_title
+      ? decodeHtmlEntities(String(item.orgi_title)).replace(/≪[^≫]+≫/g, '').trim()
+      : '';
+    if (brand && seriesTitle && brand !== seriesTitle) {
+      result.maker = `${brand} / ${seriesTitle}`;
+    } else {
+      result.maker = brand || seriesTitle;
+    }
+
+    // 発売日（例: "2027-06-00" / "2027-06-25" / "27年06月未定"）
+    if (item.releasedate) {
+      const relStr = String(item.releasedate).trim();
+      const zeroDayMatch = relStr.match(/^(20\d{2})-(\d{2})-00$/);
+      if (zeroDayMatch) {
+        result.dateInfo = {
+          expectedMonth: `${zeroDayMatch[1]}-${zeroDayMatch[2]}`,
+          confirmedDate: '',
+        };
+      } else {
+        result.dateInfo = normalizeDateString(relStr);
+      }
+    }
+
+    // 割引後の実際の販売価格（price）を優先
+    const salePrice = Number(item.price || item.min_price || item.c_price_taxed || 0);
+    if (Number.isFinite(salePrice) && salePrice > 0) {
+      result.price = Math.round(salePrice);
+    }
+  } catch (e) {}
+
+  return result;
+}
+
 function extractAmiamiData(html) {
   const result = {
     name: '',
@@ -653,37 +766,67 @@ export async function onRequestGet(context) {
 
   const shop = detectShopName(parsedTarget.hostname);
   const urlFallbackName = extractNameFromUrlPath(parsedTarget);
+  const hostLower = parsedTarget.hostname.toLowerCase();
+  const isRakutenBooks = hostLower.includes('books.rakuten.co.jp');
+  const isAmazon = hostLower.includes('amazon.co.jp') || hostLower.includes('amzn.');
+  const isAmiami = hostLower.includes('amiami.jp');
+
+  const baseHeaders = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
+    'Upgrade-Insecure-Requests': '1',
+  };
 
   try {
-    const res = await fetch(parsedTarget.toString(), {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8000),
-    });
+    // あみあみは公開APIから正確な発売日・販売価格・原作名を並行取得
+    const amiamiApiPromise = isAmiami ? fetchAmiamiApiData(parsedTarget) : Promise.resolve(null);
 
-    if (!res.ok) {
+    let html = '';
+    let lastStatus = 200;
+
+    if (isRakutenBooks) {
+      html = await fetchRakutenBooksHtml(parsedTarget, baseHeaders);
+      if (!html) lastStatus = 403;
+    } else {
+      const res = await fetch(parsedTarget.toString(), {
+        headers: baseHeaders,
+        redirect: 'follow',
+        signal: AbortSignal.timeout(8000),
+      });
+      lastStatus = res.status;
+      if (res.ok) {
+        const buffer = await res.arrayBuffer();
+        html = decodeHtmlBuffer(buffer, res.headers.get('content-type') || '');
+      }
+    }
+
+    const amiamiApiData = await amiamiApiPromise;
+
+    if (!html) {
+      const apiName = amiamiApiData && amiamiApiData.name ? cleanSiteTitleAndMeta(amiamiApiData.name, parsedTarget.hostname).title : '';
+      if (apiName || (amiamiApiData && amiamiApiData.price)) {
+        return jsonResponse({
+          ok: true,
+          shop,
+          name: apiName || urlFallbackName,
+          maker: (amiamiApiData && amiamiApiData.maker) || '',
+          expectedMonth: (amiamiApiData && amiamiApiData.dateInfo.expectedMonth) || '',
+          confirmedDate: (amiamiApiData && amiamiApiData.dateInfo.confirmedDate) || '',
+          price: (amiamiApiData && amiamiApiData.price) || 0,
+        });
+      }
       return jsonResponse({
         ok: true,
         partial: true,
         shop,
         name: urlFallbackName,
         message: urlFallbackName
-          ? `URLからショップ名と商品名を推測しました（サイト応答: ${res.status}）`
-          : `ショップ名のみ自動判定しました（相手先サイト応答: ${res.status}）`,
+          ? `URLからショップ名と商品名を推測しました（サイト応答: ${lastStatus}）`
+          : `ショップ名のみ自動判定しました（相手先サイト応答: ${lastStatus}）`,
       });
     }
-
-    const buffer = await res.arrayBuffer();
-    const html = decodeHtmlBuffer(buffer, res.headers.get('content-type') || '');
-    const hostLower = parsedTarget.hostname.toLowerCase();
-    const isRakutenBooks = hostLower.includes('books.rakuten.co.jp');
-    const isAmazon = hostLower.includes('amazon.co.jp') || hostLower.includes('amzn.');
-    const isAmiami = hostLower.includes('amiami.jp');
 
     // 1. 構造化データ (JSON-LD) / OGP / Microdata から抽出
     const jsonLd = extractJsonLdData(html);
@@ -696,14 +839,15 @@ export async function onRequestGet(context) {
     // 2. 楽天ブックス・Amazon・あみあみ専用パーサー＆汎用HTMLスペック表抽出
     const rakutenData = isRakutenBooks ? extractRakutenBooksData(html) : null;
     const amazonData = isAmazon ? extractAmazonData(html, parsedTarget) : null;
-    const amiamiData = isAmiami ? extractAmiamiData(html) : null;
+    const amiamiHtmlData = isAmiami ? extractAmiamiData(html) : null;
     const specData = extractFromSpecTables(html, parsedTarget.hostname);
 
     // 3. 商品名の決定とサイト固有の不要文字クリーニング
     const rawCandidateName =
       (rakutenData && rakutenData.name) ||
       (amazonData && amazonData.name) ||
-      (amiamiData && amiamiData.name) ||
+      (amiamiApiData && amiamiApiData.name) ||
+      (amiamiHtmlData && amiamiHtmlData.name) ||
       jsonLd.name ||
       ogTitle ||
       twitterTitle ||
@@ -717,7 +861,8 @@ export async function onRequestGet(context) {
     const maker =
       (rakutenData && rakutenData.maker) ||
       (amazonData && amazonData.maker) ||
-      (amiamiData && amiamiData.maker) ||
+      (amiamiApiData && amiamiApiData.maker) ||
+      (amiamiHtmlData && amiamiHtmlData.maker) ||
       jsonLd.maker ||
       extractItemprop(html, 'brand') ||
       cleaned.extractedMaker ||
@@ -728,8 +873,10 @@ export async function onRequestGet(context) {
         ? rakutenData.dateInfo
         : amazonData && amazonData.dateInfo.expectedMonth
         ? amazonData.dateInfo
-        : amiamiData && amiamiData.dateInfo.expectedMonth
-        ? amiamiData.dateInfo
+        : amiamiApiData && amiamiApiData.dateInfo.expectedMonth
+        ? amiamiApiData.dateInfo
+        : amiamiHtmlData && amiamiHtmlData.dateInfo.expectedMonth
+        ? amiamiHtmlData.dateInfo
         : normalizeDateString(jsonLd.releaseDate || extractItemprop(html, 'releaseDate'));
     if (!dateInfo.expectedMonth && specData.dateInfo.expectedMonth) {
       dateInfo = specData.dateInfo;
@@ -738,7 +885,8 @@ export async function onRequestGet(context) {
     let price =
       (rakutenData && rakutenData.price) ||
       (amazonData && amazonData.price) ||
-      (amiamiData && amiamiData.price) ||
+      (amiamiApiData && amiamiApiData.price) ||
+      (amiamiHtmlData && amiamiHtmlData.price) ||
       jsonLd.price;
     if (!price) {
       const metaPrice =
