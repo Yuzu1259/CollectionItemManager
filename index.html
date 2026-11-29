@@ -3153,10 +3153,19 @@
           .replace(/^Amazon\.co\.jp\s*[:：]\s*/i, '')
           .replace(/^楽天ブックス\s*[:：]\s*/i, '')
           .replace(/^【楽天市場】\s*/, '')
-          .replace(/\s*《[^》]*予約[^》]*》\s*/g, ' ')
-          .replace(/\s*【(?:送料無料|あみあみ限定特典|特典|発売済|在庫品)[^】]*】\s*/g, ' ')
+          .replace(/^駿河屋\s*[-｜|]\s*/, '')
+          .replace(/^ヨドバシ\.com\s*[-｜|]\s*/, '')
+          .replace(/\s*《[^》]*(?:予約|発売|在庫|発送|入荷)[^》]*》\s*/g, ' ')
+          .replace(
+            /\s*【(?:送料無料|送料込|あみあみ限定特典|メーカー特典|店舗特典|特典付き?|数量限定|予約受付中|予約商品|発売済|在庫品|新品|中古|ポイント\d+倍|P\d+倍)[^】]*】\s*/g,
+            ' '
+          )
           .replace(/\s*\[[^\[\]]+\]\s*$/, '')
-          .replace(/\s*[-｜|]\s*(?:楽天ブックス|あみあみ|アニメイト通販|グッドスマイルカンパニー|プレミアムバンダイ|コトブキヤオンラインショップ|メロンブックス|BOOTH).*$/i, '')
+          .replace(
+            /\s*[-｜|]\s*(?:楽天ブックス|楽天市場|あみあみ|アニメイト通販|アニメイト|グッドスマイルカンパニー|プレミアムバンダイ|コトブキヤオンラインショップ|メロンブックス|駿河屋|ヨドバシ\.com|ビックカメラ\.com|BOOTH).*$/i,
+            ''
+          )
+          .replace(/\s*(?:JANコード?|商品コード|インストアコード)\s*[:：].*$/i, '')
           .replace(/\s+/g, ' ')
           .trim();
       }
@@ -3170,6 +3179,7 @@
 
         let shop = '';
         if (/楽天ブックス/.test(text)) shop = '楽天ブックス';
+        else if (/楽天市場/.test(text)) shop = '楽天市場';
         else if (/あみあみ/.test(text)) shop = 'あみあみ';
         else if (/アニメイト/.test(text)) shop = 'アニメイト';
         else if (/Amazon\.co\.jp|のストアを表示/.test(text)) shop = 'Amazon';
@@ -3179,34 +3189,81 @@
         else if (/駿河屋/.test(text)) shop = '駿河屋';
         else if (/メロンブックス/.test(text)) shop = 'メロンブックス';
         else if (/ヨドバシ\.com/.test(text)) shop = 'ヨドバシ.com';
+        else if (/ビックカメラ\.com/.test(text)) shop = 'ビックカメラ.com';
         else if (/BOOTH/.test(text)) shop = 'BOOTH';
 
-        const nameCandidates = [];
-        const priceCandidates = [];
-        const dateCandidates = [];
+        const priorityNameCandidates = [];
+        const secondaryNameCandidates = [];
+        const priorityPriceCandidates = [];
+        const secondaryPriceCandidates = [];
+        const priorityDateCandidates = [];
+        const secondaryDateCandidates = [];
         let publisher = '';
         let series = '';
 
-        const addNameCandidate = (raw) => {
+        // スペック項目の後続ラベルで値を確実に打ち切るための正規表現
+        const specStopRe =
+          /\s+(?:ブランド名?|シリーズ名?|原作名?|キャラクター名?|キャラ名?|造形師|原型制作|彩色|製品仕様|仕様|関連作品|対応機種等?|JANコード?|JAN|商品コード|インストアコード|発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?|販売価格|参考価格|参考小売価格|定価|価格|税込価格|販売元|発売元|メーカー|出版社|サークル名?|アーティスト|著者|ページ数|サイズ|スケール|素材|備考|コピーライト|©|\(C\))\s*[:：]?/i;
+
+        // 商品名として不適切なUI・ナビ・注釈行の判定
+        const ignoreTitleRe =
+          /^(?:楽天ブックス|楽天市場|楽天Kobo|Rakuten|スーパーDEAL|電子書籍|DVD・ブルーレイ|PCソフト・周辺機器|バーゲン本|お買い物マラソン|楽天スーパーSALE|送料無料|送料込|送料別|予約受付中|予約注文する|ご注文できない商品|再入荷のお知らせ|お気に入りに追加|カートに入れる|買い物かごに入れる|今すぐ買う|あみあみ|アニメイト|Amazon\.co\.jp|ホーム|トップ|メニュー|検索|ログイン|新規会員登録|会員情報|購入履歴|注文履歴|カート|お気に入り|買い物かご|閲覧履歴|ヘルプ|マイページ|参考小売価格|参考価格|定価|販売価格|税込価格|価格|ポイント|獲得ポイント|販売ステータス|在庫状況|購入制限|お一人様|備考|商品情報|商品の説明|商品詳細|商品説明|仕様|製品仕様|基本情報|商品コード|JANコード|JAN|インストアコード|発売日|発売予定日|発売時期|お届け予定|発送予定|ブランド名|シリーズ名|原作名|キャラ名|キャラクター名|造形師|原型制作|関連作品|販売元|発売元|メーカー|出版社|著者|対応機種|対応機種等|レビュー|カスタマーレビュー|みんなのレビュー|無料配送|お届け|数量|シェア|ツイート|ポスト|LINE|この商品を見た人は|関連商品|おすすめ商品|ランキング|キャンペーン|注意事項|返品|キャンセル|お支払い方法|配送方法)(?:\s*[:：].*)?$/i;
+
+        const isNoiseTitleLine = (line) => {
+          if (line.length < 4 || line.length > 160) return true;
+          if (ignoreTitleRe.test(line)) return true;
+          if (/^[>＞\/｜|・\-\s\d,円()（）:：★☆※◆◇■□●○▲△▼▽]+$/.test(line)) return true;
+          if (/のストアを表示$/.test(line)) return true;
+          if (/^https?:\/\//i.test(line)) return true;
+          // 価格・ポイント・レビュー評価・残り在庫・日付のみの行を除外
+          if (/^(?:20\d{2}年|\d{1,3}(?:,\d{3})+円|[¥￥]\s*\d|（税込）|\(税込\)|ポイント|獲得予定|残り\d+点|在庫|通常\d+)/.test(line)) return true;
+          if (/^\d(?:\.\d)?\s*(?:つ星のうち|\(\d+\)|\d+件のレビュー)/.test(line)) return true;
+          if (/^(?:本|雑誌|洋書|CD|DVD|Blu-ray|ゲーム|玩具|ホビー|フィギュア|グッズ)\s*[>＞]/.test(line)) return true;
+          // 説明文・注意書きのような長い文末句点文を除外
+          if (/。$/.test(line) && line.length > 45) return true;
+          if (/^(?:※|・|●|■|◆|★|☆)/.test(line)) return true;
+          return false;
+        };
+
+        const addNameCandidate = (raw, isPriority = false) => {
           const cleaned = cleanProductTitleClient(raw);
-          if (cleaned && cleaned.length >= 3 && !nameCandidates.includes(cleaned)) {
-            nameCandidates.push(cleaned);
+          if (!cleaned || isNoiseTitleLine(cleaned)) return;
+          if (!priorityNameCandidates.includes(cleaned) && !secondaryNameCandidates.includes(cleaned)) {
+            if (isPriority) {
+              priorityNameCandidates.push(cleaned);
+            } else {
+              secondaryNameCandidates.push(cleaned);
+            }
           }
         };
 
-        const addPriceCandidate = (val) => {
+        const addPriceCandidate = (val, isPriority = false) => {
           const p = Number(val);
-          if (Number.isFinite(p) && p >= 100 && p <= 5000000 && !priceCandidates.includes(p)) {
-            priceCandidates.push(p);
+          if (!Number.isFinite(p) || p < 100 || p > 5000000) return;
+          if (!priorityPriceCandidates.includes(p) && !secondaryPriceCandidates.includes(p)) {
+            if (isPriority) {
+              priorityPriceCandidates.push(p);
+            } else {
+              secondaryPriceCandidates.push(p);
+            }
           }
         };
 
-        const addDateCandidate = (info) => {
+        const addDateCandidate = (info, isPriority = false) => {
           if (!info || !info.expectedMonth) return;
-          const exists = dateCandidates.some(
+          const dupInPrio = priorityDateCandidates.some(
             (d) => d.expectedMonth === info.expectedMonth && d.confirmedDate === info.confirmedDate
           );
-          if (!exists) dateCandidates.push(info);
+          const dupInSec = secondaryDateCandidates.some(
+            (d) => d.expectedMonth === info.expectedMonth && d.confirmedDate === info.confirmedDate
+          );
+          if (!dupInPrio && !dupInSec) {
+            if (isPriority) {
+              priorityDateCandidates.push(info);
+            } else {
+              secondaryDateCandidates.push(info);
+            }
+          }
         };
 
         for (let i = 0; i < lines.length; i++) {
@@ -3215,115 +3272,115 @@
           const next2 = i + 2 < lines.length ? lines[i + 2] : '';
           const combined = `${line} ${next} ${next2}`.trim();
 
-          // 1. 発売日・お届け予定日（複数候補を収集）
+          // 1. 発売日・お届け予定日（ラベル付きを最優先）
           const amazonRel = line.match(/この商品の発売予定日は\s*(20\d{2}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*日)\s*です/);
           if (amazonRel && amazonRel[1]) {
-            addDateCandidate(normalizeDateFromTextClient(amazonRel[1]));
+            addDateCandidate(normalizeDateFromTextClient(amazonRel[1]), true);
           } else if (/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)(?:\s*[:：].*)?$/.test(line)) {
             const m = combined.match(/^(?:発売日|発売予定日?|発売時期|お届け予定日?|発送予定日?)\s*[:：]?\s*(.+)$/);
-            if (m && m[1]) addDateCandidate(normalizeDateFromTextClient(m[1]));
-          } else {
+            if (m && m[1]) addDateCandidate(normalizeDateFromTextClient(m[1]), true);
+          } else if (!/キャンペーン|セール|レビュー|投稿日|更新日|有効期限/.test(line)) {
             const inlineDate = line.match(/(20\d{2}\s*[年\/\-]\s*\d{1,2}\s*(?:[月\/\-]\s*\d{1,2}\s*日?|月))/);
             if (inlineDate && inlineDate[1]) {
-              addDateCandidate(normalizeDateFromTextClient(inlineDate[1]));
+              addDateCandidate(normalizeDateFromTextClient(inlineDate[1]), false);
             }
           }
 
-          // 2. メーカー・販売元・ブランド名（改行区切りの「販売元 / ： / 〇〇」にも対応）
+          // 2. メーカー・販売元・ブランド名（後続ラベルで確実に打ち切る）
           if (!publisher) {
-            const storeMatch = line.match(/^(.{1,50})のストアを表示$/);
+            const storeMatch = line.match(/^(.{1,45})のストアを表示$/);
             if (storeMatch && storeMatch[1]) {
               publisher = storeMatch[1].trim();
             } else if (/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)(?:\s*[:：].*)?$/.test(line)) {
               const m = combined.match(/^(?:販売元|発売元|メーカー|ブランド名?|出版社|サークル名?|アーティスト|著者)\s*[:：]?\s*(.+)$/);
               if (m && m[1]) {
-                const val = m[1]
-                  .split(/\s+(?:関連作品|対応機種等?|JANコード?|JAN|発売日|シリーズ名|原作名|キャラ名|ページ数|インストアコード)\s*[:：]?/)[0]
-                  .replace(/^[:：\s]+/, '')
-                  .trim();
-                if (val && val.length <= 60 && !/^(?:シリーズ名|原作名|キャラ名|造形師|製品仕様|関連作品|対応機種等?|JAN)$/.test(val)) {
+                const val = m[1].split(specStopRe)[0].replace(/^[:：\s]+/, '').trim();
+                if (val && val.length <= 50 && !ignoreTitleRe.test(val)) {
                   publisher = val;
                 }
               }
             }
           }
 
-          // 3. 関連作品・原作名
-          if (!series && /^(?:関連作品|原作名)(?:\s*[:：].*)?$/.test(line)) {
-            const m = combined.match(/^(?:関連作品|原作名)\s*[:：]?\s*(.+)$/);
+          // 3. 関連作品・原作名（後続ラベルで確実に打ち切る）
+          if (!series && /^(?:関連作品|原作名?|シリーズ名?)(?:\s*[:：].*)?$/.test(line)) {
+            const m = combined.match(/^(?:関連作品|原作名?|シリーズ名?)\s*[:：]?\s*(.+)$/);
             if (m && m[1]) {
               const val = m[1]
-                .split(/\s+(?:販売元|発売元|対応機種等?|JANコード?|JAN|発売日|キャラ名|造形師)\s*[:：]?/)[0]
+                .split(specStopRe)[0]
                 .replace(/≪[^≫]+≫/g, '')
                 .replace(/^[:：\s]+/, '')
                 .trim();
-              if (val && val.length <= 60 && !/^(?:キャラ名|造形師|製品仕様)$/.test(val)) {
+              if (val && val.length <= 50 && !ignoreTitleRe.test(val)) {
                 series = val;
               }
             }
           }
 
-          // 4. 価格候補の収集（参考価格・ポイント・送料を除外）
-          if (/^(?:販売価格|価格|税込価格)$/.test(line)) {
-            const pm = `${next} ${next2}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
-            if (pm && pm[1]) addPriceCandidate(pm[1].replace(/,/g, ''));
+          // 4. 価格候補の収集（参考価格・ポイント・送料・割引額を除外）
+          if (/^(?:販売価格|税込価格|価格)(?:\s*[:：].*)?$/.test(line)) {
+            const pm = `${line} ${next} ${next2}`.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円/);
+            if (pm && pm[1]) addPriceCandidate(pm[1].replace(/,/g, ''), true);
           }
-          if (!/参考小売価格|参考価格|定価|ポイント|送料|クーポン/.test(line)) {
-            const tax2Line = combined.match(
+          if (!/参考小売価格|参考価格|定価|ポイント|相当|送料|クーポン|OFF|割引|値引き|還元/.test(line)) {
+            const singleTax = line.match(
               /([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円\s*(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)/
             );
-            if (tax2Line && tax2Line[1]) {
-              addPriceCandidate(tax2Line[1].replace(/,/g, ''));
+            if (singleTax && singleTax[1]) {
+              addPriceCandidate(singleTax[1].replace(/,/g, ''), true);
+            } else if (/^(?:\(\s*税込\s*\)|（\s*税込\s*）|税込)$/.test(next)) {
+              const prevYen = line.match(/([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})\s*円$/);
+              if (prevYen && prevYen[1]) {
+                addPriceCandidate(prevYen[1].replace(/,/g, ''), true);
+              }
             }
             const yenMark = line.match(/[¥￥]\s*([1-9]\d{0,2}(?:,\d{3})+|\d{3,7})/);
             if (yenMark && yenMark[1]) {
-              addPriceCandidate(yenMark[1].replace(/,/g, ''));
+              addPriceCandidate(yenMark[1].replace(/,/g, ''), false);
             }
           }
         }
 
-        // 5. 商品名候補の収集
-        const ignoreTitleRe =
-          /^(?:楽天ブックス|楽天市場|楽天Kobo|Rakuten|スーパーDEAL|電子書籍|DVD・ブルーレイ|PCソフト・周辺機器|バーゲン本|お買い物マラソン|楽天スーパーSALE|送料無料|予約受付中|ご注文できない商品|再入荷のお知らせ|あみあみ|アニメイト|Amazon\.co\.jp|ホーム|トップ|メニュー|検索|ログイン|新規会員登録|会員情報|購入履歴|カート|お気に入り|買い物かご|閲覧履歴|ヘルプ|マイページ|予約注文する|お気に入りに追加|参考小売価格|参考価格|販売価格|税込価格|ポイント|販売ステータス|購入制限|備考|商品情報|商品の説明|商品詳細|商品説明|仕様|基本情報|商品コード|JANコード|JAN|インストアコード|発売日|発売予定日|発売時期|ブランド名|シリーズ名|原作名|キャラ名|造形師|関連作品|販売元|発売元|出版社|著者|対応機種|対応機種等|レビュー|カスタマーレビュー|みんなのレビュー|無料配送|お届け|在庫状況|数量|シェア|ツイート|LINE|この商品を見た人は|関連商品|キャンペーン)/;
-
-        const isCandidateTitleLine = (line) => {
-          if (line.length < 3 || line.length > 180) return false;
-          if (ignoreTitleRe.test(line)) return false;
-          if (/^[>＞\/｜|・\-\s\d,円()（）:：]+$/.test(line)) return false;
-          if (/のストアを表示$/.test(line)) return false;
-          if (/^https?:\/\//i.test(line)) return false;
-          if (/^(?:20\d{2}年|\d{1,3}(?:,\d{3})+円|（税込）|\(税込\)|ポイント|獲得予定)/.test(line)) return false;
-          if (/^(?:本|雑誌|洋書|CD|DVD|ゲーム|玩具|グッズ)\s*[>＞]/.test(line)) return false;
-          return true;
-        };
-
+        // 5. 商品名候補の収集（優先度順）
+        // 5-a: 「商品名」「タイトル」「商品情報」「基本情報」直後の行を最優先
         for (let i = 0; i < lines.length - 1; i++) {
-          if (/^(?:商品情報|基本情報)$/.test(lines[i])) {
-            for (let j = i + 1; j <= Math.min(i + 4, lines.length - 1); j++) {
-              if (isCandidateTitleLine(lines[j]) && !/^(?:発売日|販売元|発売元|メーカー|関連作品|JAN|対応機種)/.test(lines[j])) {
-                addNameCandidate(lines[j]);
+          if (/^(?:商品名|タイトル|商品情報|基本情報)(?:\s*[:：].*)?$/.test(lines[i])) {
+            const inlineTitle = lines[i].replace(/^(?:商品名|タイトル|商品情報|基本情報)\s*[:：]\s*/, '').trim();
+            if (inlineTitle && inlineTitle !== lines[i]) {
+              addNameCandidate(inlineTitle, true);
+            }
+            for (let j = i + 1; j <= Math.min(i + 3, lines.length - 1); j++) {
+              if (!isNoiseTitleLine(lines[j])) {
+                addNameCandidate(lines[j], true);
+                break;
               }
             }
           }
         }
 
+        // 5-b: フィギュア・グッズ特有のキーワードを含む行を優先候補に追加
         for (const line of lines) {
-          if (!isCandidateTitleLine(line)) continue;
+          if (isNoiseTitleLine(line)) continue;
           if (
-            /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻|限定特典)/i.test(
+            /(?:フィギュア|スケール|ねんどろいど|POP UP PARADE|figma|アクリル|アクスタ|缶バッジ|ぬいぐるみ|タペストリー|プラモデル|Ver\.|完成品|塗装済み|BOX|グッズ|Blu-ray|DVD|CD|コミック|全巻|限定特典)/i.test(
               line
             )
           ) {
-            addNameCandidate(line);
+            addNameCandidate(line, true);
           }
         }
 
+        // 5-c: その他の有効行をサブ候補に追加
         for (const line of lines) {
-          if (isCandidateTitleLine(line) && line.length >= 4) {
-            addNameCandidate(line);
+          if (!isNoiseTitleLine(line)) {
+            addNameCandidate(line, false);
           }
-          if (nameCandidates.length >= 5) break;
+          if (priorityNameCandidates.length + secondaryNameCandidates.length >= 5) break;
         }
+
+        const nameCandidates = [...priorityNameCandidates, ...secondaryNameCandidates].slice(0, 5);
+        const priceCandidates = [...priorityPriceCandidates, ...secondaryPriceCandidates].slice(0, 5);
+        const dateCandidates = [...priorityDateCandidates, ...secondaryDateCandidates].slice(0, 4);
 
         const maker =
           publisher && series && publisher !== series ? `${publisher} / ${series}` : publisher || series;
@@ -3332,13 +3389,13 @@
         return {
           shop,
           name: nameCandidates[0] || '',
-          nameCandidates: nameCandidates.slice(0, 5),
+          nameCandidates,
           maker,
           expectedMonth: primaryDate.expectedMonth,
           confirmedDate: primaryDate.confirmedDate,
-          dateCandidates: dateCandidates.slice(0, 4),
+          dateCandidates,
           price: priceCandidates[0] || 0,
-          priceCandidates: priceCandidates.slice(0, 5),
+          priceCandidates,
         };
       }
 
